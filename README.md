@@ -5,6 +5,8 @@ to out loud. Your microphone goes in, your agent thinks, and a VRM character
 speaks back with lip-sync and expression, all running on your own hardware over
 WebRTC.
 
+![Effigy running the bundled Soul avatar — dark theme, idle motion, terminal and debug panels](media/effigy_sample_2.png)
+
 > **Status: highly experimental.** This is a working proof of concept, not a
 > hardened product. Expect rough edges, breaking changes without notice, and a
 > setup that assumes you're comfortable reading logs and debugging. It runs; it
@@ -90,6 +92,10 @@ If you're pointing an AI coding agent at this repo, start it on
 - **Voice:** any of Kokoro's 54 voices; set `voice:` in the agent config.
 - **Personality:** your agent's system prompt. The stage is only the body.
 - **Animations:** ships with generated, license-clean idle clips. The richer gestures are **free downloads you grab yourself** — most VRM animation packs (pixiv/VRoid, Mixamo, CMU-derived) are free to *use* but forbid *redistribution*, so we point at them rather than bundle them. See [**AGENTS.md → Finding example animation**](./AGENTS.md#finding-example-animation) for the sources and links, and [`ASSETS.md`](./ASSETS.md) for the terms.
+
+![A customised setup — a user-supplied VRM with a fuller animation set](media/effigy_sample_1.png)
+
+*What it can grow into once you bring your own avatar and add gestures — a fresh clone ships the Soul avatar and idle clips shown up top.*
 
 ## License
 
