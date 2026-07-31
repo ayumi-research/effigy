@@ -1,0 +1,8 @@
+# Files to exclude from Docker context
+*.backup*
+*.bak
+__pycache__
+*.pyc
+.DS_Store
+*.wav
+*.mp3

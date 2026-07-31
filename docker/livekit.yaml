@@ -1,0 +1,17 @@
+# Default LiveKit config — overridden by entrypoint.sh at runtime
+port: 7880
+bind_addresses:
+  - 0.0.0.0
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+keys:
+  avatar-dev-key: avatar-dev-secret
+room:
+  enabled_codecs:
+    - mime: audio/opus
+  max_participants: 10
+logging:
+  level: info

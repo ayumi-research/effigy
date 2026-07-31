@@ -1,0 +1,37 @@
+# Avatar-relevant Hermes config — MERGE these sections into your existing
+# ~/.hermes/config.yaml. You keep your own model/provider (your brain); this only
+# adds the voice surface, STT, and TTS. See CONNECT-HERMES.md for the reasoning
+# behind each line (several are non-obvious).
+
+plugins:
+  enabled:
+    - livekit              # add to whatever plugins you already run
+
+stt:
+  enabled: true
+  provider: local          # 'local' == in-process faster-whisper. NOT 'openai'
+                           # ('openai' STT ignores base_url and calls api.openai.com).
+  local:
+    model: base            # base | small | medium | large-v3  (bigger = slower, more accurate)
+  language: en
+
+tts:
+  provider: openai         # OpenAI-compatible client — pointed at LOCAL Kokoro, not OpenAI
+  openai:
+    model: kokoro
+    voice: af_heart        # Kokoro ships 54 voices: af_heart, af_bella, af_nicole, am_adam, ...
+    base_url: http://localhost:8880/v1     # the Kokoro service from the stage compose
+    api_key: local-no-key                  # MUST be non-empty. Kokoro ignores the value,
+                                           # but Hermes refuses to run TTS without the field.
+
+voice:
+  auto_tts: true           # speak every reply on the LiveKit surface
+
+# --- Dockerized Hermes only -------------------------------------------------
+# If your Hermes runs in a container with HERMES_WRITE_SAFE_ROOT set (the official
+# image sets it to /opt/data), auto-TTS writes its audio under the system temp dir
+# and the write-guard rejects it — TTS then silently falls back to text. Fix it in
+# the Hermes container's environment (NOT here):
+#     environment:
+#       - TMPDIR=/opt/data/tmp     # + create the dir, make it writable
+# ---------------------------------------------------------------------------

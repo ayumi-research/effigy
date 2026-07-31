@@ -1,0 +1,145 @@
+{
+ "name": "Standing (original)",
+ "code": "generated:make_idle_vrma.py",
+ "vrmVersion": "1",
+ "space": "vrm-normalized",
+ "license": "original work \u2014 synthesised, no third-party motion data",
+ "data": {
+  "chest": {
+   "rotation": [
+    0,
+    0,
+    -0.003491,
+    0.999994
+   ]
+  },
+  "head": {
+   "rotation": [
+    -3.2e-05,
+    -0.012217,
+    -0.002618,
+    0.999922
+   ]
+  },
+  "hips": {
+   "rotation": [
+    0.000213,
+    -0.017451,
+    0.012215,
+    0.999773
+   ]
+  },
+  "leftFoot": {
+   "rotation": [
+    0,
+    -0.034899,
+    0,
+    0.999391
+   ]
+  },
+  "leftHand": {
+   "rotation": [
+    0,
+    0,
+    -0.026177,
+    0.999657
+   ]
+  },
+  "leftLowerArm": {
+   "rotation": [
+    -0.005471,
+    -0.052049,
+    -0.104385,
+    0.993159
+   ]
+  },
+  "leftShoulder": {
+   "rotation": [
+    0,
+    0,
+    -0.034899,
+    0.999391
+   ]
+  },
+  "leftUpperArm": {
+   "rotation": [
+    0.022895,
+    -0.012691,
+    -0.484643,
+    0.87432
+   ]
+  },
+  "leftUpperLeg": {
+   "rotation": [
+    0,
+    0,
+    -0.010472,
+    0.999945
+   ]
+  },
+  "neck": {
+   "rotation": [
+    -3e-05,
+    0.006981,
+    0.004363,
+    0.999966
+   ]
+  },
+  "rightFoot": {
+   "rotation": [
+    0,
+    0.052336,
+    0,
+    0.99863
+   ]
+  },
+  "rightHand": {
+   "rotation": [
+    0,
+    0,
+    0.026177,
+    0.999657
+   ]
+  },
+  "rightLowerArm": {
+   "rotation": [
+    -0.003422,
+    0.043485,
+    0.078384,
+    0.995968
+   ]
+  },
+  "rightShoulder": {
+   "rotation": [
+    0,
+    0,
+    0.026177,
+    0.999657
+   ]
+  },
+  "rightUpperArm": {
+   "rotation": [
+    0.01555,
+    0.007923,
+    0.453921,
+    0.890871
+   ]
+  },
+  "rightUpperLeg": {
+   "rotation": [
+    0,
+    0,
+    0.013962,
+    0.999903
+   ]
+  },
+  "spine": {
+   "rotation": [
+    7.3e-05,
+    0.010472,
+    -0.006981,
+    0.999921
+   ]
+  }
+ }
+}

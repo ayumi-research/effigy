@@ -1,0 +1,13 @@
+# Never ship non-redistributable assets (see ASSETS.md)
+assets-local/
+*.mp3
+*.wav
+build/
+__pycache__/
+*.pyc
+.DS_Store
+# Private avatars — bring your own
+mei.vrm
+model.vrm
+# Secrets
+.env

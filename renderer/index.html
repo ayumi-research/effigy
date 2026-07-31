@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hermes Avatar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<style>
+/* ── ayumi.town palette ──────────────────────────────
+   Pulled from https://ayumi.town/styles.css so the avatar surface reads as
+   part of the same product. Environment + UI chrome only — the three-point
+   lighting on the character is deliberately NOT repalettized, because those
+   warm key / cool fill / warm rim values are tuned to her skin and hair. */
+:root {
+  /* Theme 2 — ayumi.town, green accent (default).
+     Background is deliberately a touch lighter than the site's #0d0e10:
+     a full-black void behind a lit character reads as a cut-out. */
+  --bg:        #15161a;
+  --bg-2:      #1b1c20;
+  --bg-3:      #232429;
+  --ink:       #e8e6df;
+  --ink-2:     #a8a69e;
+  --ink-3:     #6b6a64;
+  --rule:      #2f3035;
+  --rule-2:    #3a3b40;
+  --accent:    #4ade80;   /* green, not the studio amber */
+  --accent-2:  #6ff09a;
+  --accent-ink:#0d0e10;   /* text ON the accent */
+  --grid:      168,166,158;
+  --green:     #4ade80;
+  --red:       #ef4444;
+}
+
+/* Theme 1 — the original purple/cyber look. */
+:root[data-theme="purple"] {
+  --bg:        #1a1a2e;
+  --bg-2:      #26263c;
+  --bg-3:      #32324a;
+  --ink:       #eeeef6;
+  --ink-2:     #b4e6ff;
+  --ink-3:     #9696b4;
+  --rule:      #33456b;
+  --rule-2:    #44557a;
+  --accent:    #6a55b4;
+  --accent-2:  #8570d0;
+  --accent-ink:#ffffff;
+  --grid:      150,200,255;
+  --green:     #7ae6b0;
+  --red:       #e06a6a;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); overflow: hidden; font-family: system-ui, sans-serif; }
+canvas { display: block; width: 100vw; height: 100vh; }
+
+#status {
+  position: absolute; bottom: 12px; left: 12px;
+  color: var(--ink-3); font-size: 12px;
+  z-index: 10; pointer-events: none;
+}
+
+#connect-btn {
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
+  padding: 14px 40px; font-size: 18px; font-weight: 600;
+  background: var(--accent); color: var(--accent-ink); border: none; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s; z-index: 10;
+  backdrop-filter: blur(8px);
+}
+#connect-btn:hover { background: var(--accent-2); transform: translateX(-50%) scale(1.05); }
+#connect-btn:disabled { background: var(--bg-3); color: var(--ink-3); cursor: not-allowed; transform: translateX(-50%); }
+#connect-btn.connected { background: var(--red); color: var(--ink); }
+#connect-btn.connected:hover { background: #ff5a5a; }
+
+/* Mic mute — sits to the left of the connect button, only while a voice
+   session is live and the mic actually published. */
+#mute-btn {
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-205px);
+  padding: 14px 22px; font-size: 18px; font-weight: 600;
+  background: var(--bg-3); color: var(--ink); border: none; border-radius: 12px;
+  cursor: pointer; transition: all 0.2s; z-index: 10; backdrop-filter: blur(8px);
+  display: none;
+}
+#mute-btn.visible { display: inline-block; }
+#mute-btn:hover { transform: translateX(-205px) scale(1.05); }
+#mute-btn.muted { background: var(--red); color: var(--ink); }
+
+#subtitle {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 8px; font-size: 16px; color: var(--ink);
+  background: rgba(20,21,24,0.82); border: 1px solid var(--rule);
+  max-width: 80vw; text-align: center; z-index: 40; display: none;
+  backdrop-filter: blur(8px);
+}
+
+#terminal-panel {
+  position: fixed; top: 44px; left: 12px;
+  width: 340px; max-height: 46vh;   /* leaves the lower-left for #controls */
+  color: var(--ink-2); font: 12px/1.5 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  background: rgba(13,14,16,0.82);
+  border-radius: 6px; border: 1px solid var(--rule);
+  z-index: 15; pointer-events: auto;
+  backdrop-filter: blur(6px); display: none;
+  flex-direction: column;
+}
+#terminal-panel.visible { display: flex; }
+#terminal-log {
+  overflow-y: auto; padding: 8px 12px; flex: 1 1 auto;
+  white-space: pre-wrap; word-break: break-word;
+}
+#terminal-form {
+  display: none; flex: 0 0 auto; align-items: center; gap: 6px;
+  padding: 6px 10px; border-top: 1px solid var(--rule);
+}
+#terminal-form.visible { display: flex; }
+#terminal-form .term-prompt { color: var(--accent); flex: 0 0 auto; }
+#terminal-input {
+  flex: 1 1 auto; min-width: 0;
+  background: transparent; border: none; outline: none;
+  color: var(--ink); font: 12px/1.5 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+#terminal-input::placeholder { color: var(--ink-3); }
+#terminal-panel .term-line { margin: 0; }
+#terminal-panel .term-user { color: var(--green); }
+#terminal-panel .term-error { color: var(--red); }
+#terminal-panel .term-thinking { color: var(--accent); opacity: 0.75; }
+#terminal-panel .term-tool { color: var(--green); opacity: 0.7; }
+#terminal-panel .term-response { color: var(--ink); }
+#terminal-panel .term-meta { color: var(--ink-3); font-size: 10px; }
+#terminal-log::-webkit-scrollbar { width: 4px; }
+#terminal-log::-webkit-scrollbar-track { background: transparent; }
+#terminal-log::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 2px; }
+
+/* ── Gesture / pose controls (private build) ──
+   Bottom-left, clear of the terminal (top-left) and the debug HUD
+   (bottom-right). These three used to share the top-left corner, so enabling
+   two at once hid one behind the other. */
+#controls {
+  position: fixed; bottom: 34px; left: 12px;
+  display: none; flex-wrap: wrap; gap: 4px;
+  max-width: 340px; max-height: 34vh; overflow-y: auto;
+  z-index: 20;
+}
+#controls::-webkit-scrollbar { width: 4px; }
+#controls::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 2px; }
+#controls.visible { display: flex; }
+#controls button {
+  padding: 5px 10px; font-size: 11px; cursor: pointer;
+  background: var(--bg-2); color: var(--ink-2);
+  border: 1px solid var(--rule); border-radius: 6px;
+  backdrop-filter: blur(6px); transition: all 0.15s;
+}
+#controls button:hover { background: var(--bg-3); color: var(--accent); border-color: var(--rule-2); }
+
+/* ── Debug overlay ── (bottom-right; the other corners are taken) */
+#debug-overlay {
+  position: fixed; bottom: 12px; right: 12px;
+  color: var(--ink-2); font: 11px/1.4 ui-monospace, Menlo, monospace;
+  background: rgba(13,14,16,0.85); padding: 8px 12px;
+  border-radius: 6px; border: 1px solid var(--rule);
+  pointer-events: none; z-index: 100; display: none; max-width: 320px;
+  backdrop-filter: blur(4px); white-space: pre;
+}
+#debug-overlay.visible { display: block; }
+
+/* ── Settings Menu ── */
+#menu-btn {
+  position: fixed; top: 12px; right: 12px;
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--bg-2); color: var(--ink-3);
+  border: 1px solid var(--rule); cursor: pointer;
+  font-size: 18px; line-height: 36px; text-align: center;
+  z-index: 30; backdrop-filter: blur(6px);
+  transition: all 0.2s;
+}
+#menu-btn:hover { background: var(--bg-3); color: var(--ink); }
+#menu-btn.active { background: var(--accent); color: var(--accent-ink); }
+
+#settings-panel {
+  position: fixed; top: 56px; right: 12px;
+  background: rgba(13,14,16,0.88); backdrop-filter: blur(12px);
+  border: 1px solid var(--rule); border-radius: 10px;
+  padding: 8px; min-width: 180px; z-index: 30;
+  display: none;
+}
+#settings-panel.visible { display: block; }
+
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; color: var(--ink-2); font-size: 13px;
+  cursor: pointer; border-radius: 6px; transition: background 0.15s;
+}
+.setting-row:hover { background: var(--bg-3); color: var(--ink); }
+.setting-row .toggle {
+  width: 32px; height: 18px; border-radius: 9px;
+  background: var(--rule-2); transition: all 0.2s;
+  position: relative; flex-shrink: 0;
+}
+.setting-row .toggle.on { background: var(--accent); }
+.setting-row .toggle::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 14px; height: 14px; border-radius: 7px;
+  background: var(--ink-3); transition: all 0.2s;
+}
+.setting-row .toggle.on::after { left: 16px; background: var(--accent-ink); }
+
+#subtitle.off { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="status">Loading...</div>
+<div id="subtitle"></div>
+<div id="controls"></div>
+<div id="terminal-panel">
+  <div id="terminal-log"></div>
+  <form id="terminal-form" autocomplete="off">
+    <span class="term-prompt">&gt;</span>
+    <input id="terminal-input" type="text" autocomplete="off" spellcheck="false"
+           placeholder="message, /new, !approve …" />
+  </form>
+</div>
+<div id="debug-overlay"></div>
+<div id="menu-btn">☰</div>
+<div id="settings-panel">
+  <div class="setting-row" data-toggle="terminal">
+    <span>Terminal</span>
+    <div class="toggle"></div>
+  </div>
+  <div class="setting-row" data-toggle="textInput">
+    <span>Text input</span>
+    <div class="toggle"></div>
+  </div>
+  <div class="setting-row" data-toggle="subtitle">
+    <span>Subtitles</span>
+    <div class="toggle"></div>
+  </div>
+  <div class="setting-row" data-toggle="motionIdle">
+    <span>Motion idle</span>
+    <div class="toggle on"></div>
+  </div>
+  <div class="setting-row" data-toggle="groundShadow">
+    <span>Ground shadow</span>
+    <div class="toggle on"></div>
+  </div>
+  <div class="setting-row" data-toggle="floorGrid">
+    <span>Floor grid</span>
+    <div class="toggle on"></div>
+  </div>
+  <div class="setting-row" data-toggle="ayumiTheme">
+    <span>Green theme</span>
+    <div class="toggle on"></div>
+  </div>
+  <div class="setting-row" data-toggle="gestures">
+    <span>Auto-gestures</span>
+    <div class="toggle on"></div>
+  </div>
+  <div class="setting-row" data-toggle="gestureButtons">
+    <span>Gesture buttons</span>
+    <div class="toggle"></div>
+  </div>
+  <div class="setting-row" data-toggle="debug">
+    <span>Debug (D)</span>
+    <div class="toggle"></div>
+  </div>
+</div>
+<button id="mute-btn" title="Mic live — click to mute">🎙 Mute</button>
+<button id="connect-btn">Connect</button>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.4/lib/three-vrm.module.min.js",
+    "@pixiv/three-vrm-animation": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-animation@3.5.4/lib/three-vrm-animation.module.min.js",
+    "livekit-client": "https://cdn.jsdelivr.net/npm/livekit-client@2.21.0/+esm"
+  }
+}
+</script>
+
+<script>window.AVATAR_CONFIG = {"terminal":true,"textInput":true,"subtitle":false,"gestureButtons":false,"assetPack":"clean","livekitRoom":""};</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { VRMLoaderPlugin, VRMUtils, VRMExpressionPresetName } from '@pixiv/three-vrm';
+import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
+import { Room, RoomEvent, Track } from 'livekit-client';
+
+// ── Config ──────────────────────────────────────────
+const VRM_URL = 'soul.vrm';
+const VRMA_DIR = './vrma/';
+
+// ── Build profile ───────────────────────────────────
+// Both deployments (:8080 private, :18080 public) run THIS SAME FILE — only
+// these defaults differ, so the two builds can no longer drift apart in
+// features. Override per-deployment by defining window.AVATAR_CONFIG in an
+// inline script before this module, or per-visit with URL params, e.g.
+//   ?gestureButtons=1&terminal=1&textInput=1&debug=1
+const BUILD_DEFAULTS = {
+  terminal: false,        // show the transcript/terminal panel
+  textInput: false,       // show the text input inside the terminal
+  subtitle: false,        // subtitle bar under the avatar
+  gestures: true,         // procedural auto-gestures while speaking
+  gestureButtons: false,  // manual VRMA gesture + pose buttons
+  debug: false,           // debug HUD (also toggled with the D key)
+  // Idle base layer: true = looping BVH-derived motion clips (default),
+  // false = the older static posture + procedural-stance system. Kept
+  // switchable so the two can be compared side by side at runtime.
+  motionIdle: true,
+  groundShadow: true,     // soft contact shadow — stops her reading as floating
+  floorGrid: true,        // faded symbolic floor under the shadow
+  // false = original purple/cyber theme, true = ayumi.town palette with the
+  // green accent (the studio amber was too much for a companion surface).
+  ayumiTheme: true,
+  // Which animation assets this deployment is allowed to reference.
+  //   'clean' — only original, freely-licensed work (see ASSETS.md). This is
+  //             what the public build ships: the Mixamo-derived clips and the
+  //             OWNverse poses are NOT redistributable, so the published repo
+  //             does not contain them and must never request them.
+  //   'full'  — everything present locally, including borrowed assets.
+  // Requesting a missing pack member is not fatal (loads are tolerant), but a
+  // shipped build asking for files it legally cannot include would 404 on every
+  // start, so the manifest is switched rather than the files merely deleted.
+  assetPack: 'clean',
+  // Which LiveKit room the browser asks the token server to grant. Empty =
+  // let the token server use its own default (the private/:8080 path — Mei's
+  // effigy). The public/:18080 build sets this to point at a
+  // different agent's room without touching the shared token server's env.
+  livekitRoom: '',
+};
+
+// Config keys whose value is a string, not a flag — resolveConfig() coerces
+// everything else to boolean, which would turn ?assetPack=clean into `true`.
+const STRING_CONFIG_KEYS = new Set(['assetPack', 'livekitRoom']);
+
+function resolveConfig() {
+  const cfg = Object.assign({}, BUILD_DEFAULTS, window.AVATAR_CONFIG || {});
+  const params = new URLSearchParams(location.search);
+  for (const key of Object.keys(BUILD_DEFAULTS)) {
+    if (!params.has(key)) continue;
+    const raw = (params.get(key) || '').toLowerCase();
+    cfg[key] = STRING_CONFIG_KEYS.has(key)
+      ? raw
+      : !(raw === '0' || raw === 'false' || raw === 'off' || raw === 'no');
+  }
+  return cfg;
+}
+
+// Resolved before the asset manifests below, which depend on it.
+const ASSET_PACK = resolveConfig().assetPack === 'full' ? 'full' : 'clean';
+const FULL_ASSETS = ASSET_PACK === 'full';
+// One-shot gesture clips. All twenty are Mixamo-derived via the SillyTavern
+// pack and cannot be redistributed, so the clean pack has none — gestures fall
+// back to the procedural layer, which is ours.
+const VRMA_FILES = FULL_ASSETS ? [
+  'Angry','Blush','Clapping','Goodbye','Jump','LookAround',
+  'Relax','Sad','Sleepy','Surprised','Thinking',
+  'motion_pose','model pose','greeting','greeting2','hello',
+  'peace sign','shoot','show full body','spin'
+] : [];
+// Both maps resolve to VRMA_FILES entries, so with the clean pack they must be
+// empty too — otherwise buildControls() renders eight gesture buttons that
+// reference clips the build does not ship, and clicking them does nothing.
+const GESTURE_MAP = !FULL_ASSETS ? {} : {
+  wave: 'Goodbye', greeting: 'Goodbye', hello: 'Goodbye',
+  clap: 'Clapping', jump: 'Jump', spin: 'Jump',
+  angry: 'Angry', sad: 'Sad', surprised: 'Surprised',
+  thinking: 'Thinking', relax: 'Relax', sleepy: 'Sleepy',
+  blush: 'Blush', look_around: 'LookAround',
+};
+const EMOTION_VRMA_MAP = !FULL_ASSETS ? {} : {
+  excited: 'Jump', happy: 'Clapping', joyful: 'Clapping', amused: 'Clapping',
+  angry: 'Angry', frustrated: 'Angry',
+  sad: 'Sad', sorrow: 'Sad', tired: 'Sad',
+  surprised: 'Surprised', shocked: 'Surprised',
+  thinking: 'Thinking', curious: 'Thinking',
+  relaxed: 'Relax', calm: 'Relax', sleepy: 'Sleepy',
+  warm: 'Blush', smug: 'Blush',
+};
+const EMOTION_GESTURE_COOLDOWN = 12;
+let lastEmotionGesture = {};
+
+// ── Scene Setup ─────────────────────────────────────
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 0.01, 100);
+camera.position.set(0, 1.3, 2.5);
+camera.lookAt(0, 1.0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.5;
+controls.maxDistance = 8;
+controls.update();
+
+// Lighting
+const keyLight = new THREE.DirectionalLight(0xfff0e0, 1.0);
+keyLight.position.set(1, 2, 1);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x80a0ff, 0.4);
+fillLight.position.set(-1, 1, 0.5);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xffe0c0, 0.6);
+rimLight.position.set(0, 1.5, -1);
+scene.add(rimLight);
+scene.add(new THREE.AmbientLight(0x404060, 0.3));
+
+// ── Ground contact shadow ───────────────────────────
+// Without this the character is a figure floating in a void — there is no
+// floor, no shadow, nothing to say where she is standing, and the eye reads
+// that as levitating regardless of how good the animation is. A soft blob
+// shadow is the standard fix: no shadow map, no per-frame cost, works on any
+// GPU, and it's what anchors her to a surface.
+// ── Symbolic floor ──────────────────────────────────
+// A grid reads as a floor and reinforces the contact shadow — but a raw
+// THREE.GridHelper looks like a debug viewport, because it's a flat-opacity
+// lattice with a hard rectangular edge. The fix is to fade it radially to
+// nothing well before its bounds, so the eye infers a surface rather than
+// seeing a drawn object. Kept low-contrast and cool-toned so it sits behind
+// her instead of competing.
+let floorGrid = null;
+function makeFloorGrid() {
+  const S = 512, CELLS = 16;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+
+  // Read the grid colour from the active theme so it retints with the UI.
+  const gridRGB = getComputedStyle(document.documentElement)
+    .getPropertyValue('--grid').trim() || '168,166,158';
+  ctx.strokeStyle = `rgba(${gridRGB},0.85)`;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  for (let i = 0; i <= CELLS; i++) {
+    const p = Math.round((i / CELLS) * S) + 0.5;
+    ctx.moveTo(p, 0); ctx.lineTo(p, S);
+    ctx.moveTo(0, p); ctx.lineTo(S, p);
+  }
+  ctx.stroke();
+
+  // Radial alpha falloff — destination-in keeps only what the gradient covers,
+  // so the lattice dissolves toward the edges with no visible boundary.
+  const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  g.addColorStop(0.00, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.18)');
+  g.addColorStop(1.00, 'rgba(0,0,0,0.00)');
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(6, 6),
+    new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(c),
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, 0, 0);
+  mesh.renderOrder = -2;      // behind the contact shadow
+  scene.add(mesh);
+  return mesh;
+}
+
+/**
+ * Keep the contact shadow under her, and let it breathe with her height.
+ *
+ * A shadow pinned to the world origin is worse than no shadow: the moment she
+ * leans or shifts weight it detaches, and a detached shadow reads as an error
+ * rather than as ground contact. Tracking hip position fixes that; scaling and
+ * fading it with hip HEIGHT adds the cue that actually sells contact — a
+ * shadow tightens and darkens as a body settles, spreads and softens as it
+ * rises.
+ */
+const SHADOW_REST_Y = 0.72;   // ~hip height at rest, refined on first frame
+let shadowRestY = 0;
+function updateGroundShadow() {
+  if (!groundShadow || !groundShadow.visible || !currentVrm?.humanoid) return;
+  const hips = currentVrm.humanoid.getNormalizedBoneNode('hips');
+  if (!hips) return;
+
+  hips.getWorldPosition(_v);
+  if (!shadowRestY) shadowRestY = _v.y || SHADOW_REST_Y;
+
+  groundShadow.position.x = _v.x;
+  groundShadow.position.z = _v.z;
+
+  // Higher hips -> larger, fainter shadow. Clamped so it can never invert.
+  const lift = THREE.MathUtils.clamp(_v.y / (shadowRestY || 1), 0.85, 1.15);
+  const s = THREE.MathUtils.clamp(1 + (lift - 1) * 1.8, 0.8, 1.25);
+  groundShadow.scale.set(s, s, 1);
+  groundShadow.material.opacity = THREE.MathUtils.clamp(1.12 - (s - 1) * 1.6, 0.45, 1.0);
+}
+
+let groundShadow = null;
+function makeGroundShadow() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0.00, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.45, 'rgba(0,0,0,0.20)');
+  g.addColorStop(1.00, 'rgba(0,0,0,0.00)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.0, 1.0),
+    new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(c),
+      transparent: true,
+      depthWrite: false,   // never occlude the feet
+    })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, 0.003, 0);   // just above y=0 to avoid z-fighting
+  mesh.renderOrder = -1;
+  scene.add(mesh);
+  return mesh;
+}
+
+// ── State ───────────────────────────────────────────
+let currentVrm = null;
+let currentMixer = null;
+let currentAction = null;
+const clock = new THREE.Clock();
+const statusEl = document.getElementById('status');
+const subtitleEl = document.getElementById('subtitle');
+const connectBtn = document.getElementById('connect-btn');
+const vrmaClips = {};
+
+function setStatus(msg) { statusEl.textContent = msg; }
+
+// ── VRM Loader ──────────────────────────────────────
+const loader = new GLTFLoader();
+loader.register(p => new VRMLoaderPlugin(p));
+loader.register(p => new VRMAnimationLoaderPlugin(p));
+
+async function loadVRM(url) {
+  setStatus('Loading VRM model...');
+  return new Promise((resolve, reject) => {
+    loader.load(url, (gltf) => {
+      const vrm = gltf.userData.vrm;
+      VRMUtils.removeUnnecessaryVertices(gltf.scene);
+      VRMUtils.combineSkeletons(gltf.scene);
+      VRMUtils.combineMorphs(vrm);
+      vrm.scene.traverse(o => { o.frustumCulled = false; });
+      scene.add(vrm.scene);
+      currentVrm = vrm;
+      currentMixer = new THREE.AnimationMixer(vrm.scene);
+      // Handles for debugging from the console / an automated browser. The
+      // procedural layers write bones every frame, so "which bone is drifting"
+      // is only answerable by sampling the live rig.
+      window.currentVrm = vrm;
+      window.currentMixer = currentMixer;
+      setStatus('VRM loaded');
+      resolve(vrm);
+    }, (p) => {
+      setStatus(`Loading VRM... ${(100*p.loaded/p.total).toFixed(0)}%`);
+    }, reject);
+  });
+}
+
+// ── VRMA Loader ─────────────────────────────────────
+async function loadVRMA(name, url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, (gltf) => {
+      const vrmAnimData = gltf.userData.vrmAnimations?.[0];
+      if (vrmAnimData && currentVrm) {
+        const clip = createVRMAnimationClip(vrmAnimData, currentVrm);
+        vrmaClips[name] = clip;
+        resolve(clip);
+      } else {
+        reject(new Error(`No VRMA data in ${name}`));
+      }
+    }, null, reject);
+  });
+}
+
+async function loadAllVRMA() {
+  setStatus('Loading animations...');
+  for (const name of VRMA_FILES) {
+    const encoded = name.replace(/ /g, '%20');
+    try {
+      await loadVRMA(name, `${VRMA_DIR}${encoded}.vrma`);
+    } catch(e) {
+      console.warn(`VRMA failed: ${name}`, e);
+    }
+  }
+  setStatus(`Loaded ${Object.keys(vrmaClips).length} animations`);
+}
+
+// ── Play VRMA Animation ─────────────────────────────
+let gestureActive = false;
+let fadingBack = false;
+let fadeBackWeight = 0;
+const FADE_BACK_DURATION = 1.2;
+
+function playVRMA(name) {
+  if (!vrmaClips[name] || !currentMixer) return;
+  fadingBack = false;
+  gestureActive = true;
+  if (currentAction) currentAction.fadeOut(0.3);
+
+  // In motion mode the looping idle action is STILL PLAYING at full weight.
+  // An AnimationMixer blends every active action, so leaving it running
+  // averages the gesture with the idle loop and halves it — a clap becomes a
+  // twitch in front of the body. Fade the loop out for the gesture's duration.
+  if (settingsState.motionIdle && motionAction) {
+    motionAction.fadeOut(0.3);
+    motionAction = null;
+    motionName = null;
+  }
+
+  const action = currentMixer.clipAction(vrmaClips[name]);
+  action.reset();
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.fadeIn(0.3).play();
+  currentAction = action;
+
+  const mixerListener = (e) => {
+    if (e.action !== action) return;
+    currentMixer.removeEventListener('finished', mixerListener);
+    if (settingsState.motionIdle) {
+      // Crossfade straight back into a looping idle. The pose-based fadeback
+      // below is for posture mode only — in motion mode it would drag her to
+      // the static standing pose and then snap back into the loop.
+      action.fadeOut(MOTION_FADE);
+      gestureActive = false;
+      fadingBack = false;
+      playIdleMotion();
+    } else {
+      fadingBack = true;
+      fadeBackWeight = 0;
+    }
+  };
+  currentMixer.addEventListener('finished', mixerListener);
+}
+
+// ── Expression Helper ───────────────────────────────
+const EXPRESSION_MAP = {
+  happy: 'happy', excited: 'happy', joyful: 'happy', amused: 'happy',
+  angry: 'angry', mad: 'angry', frustrated: 'angry',
+  sad: 'sad', sorrow: 'sad', tired: 'sad',
+  surprised: 'surprised', shocked: 'surprised',
+  relaxed: 'relaxed', calm: 'relaxed', sleepy: 'relaxed', warm: 'relaxed',
+  curious: 'neutral', thinking: 'neutral', neutral: 'neutral', smug: 'happy',
+};
+
+let expressionFadeTimer = 0;
+let currentEmotion = null;
+
+function setExpression(emotion, energy = 0.5) {
+  const exprName = EXPRESSION_MAP[emotion] || 'neutral';
+  const weight = Math.min(0.9, Math.max(0.3, energy));
+  const em = currentVrm?.expressionManager;
+  if (!em) return;
+  for (const preset of ['happy','angry','sad','relaxed','surprised','neutral','blink','blinkLeft','blinkRight']) {
+    if (em.expressionMap[preset]) em.setValue(preset, 0);
+  }
+  if (em.expressionMap[exprName]) em.setValue(exprName, weight);
+  currentEmotion = emotion;
+  expressionFadeTimer = Math.max(8.0, 2.0 + energy * 10);
+
+  // Whole-body echo of the mood. Only strong-enough emotions move the body —
+  // a face can flicker between moods without the stance lurching around.
+  if (settingsState.motionIdle) {
+    if (emotion === 'neutral') {
+      if (emotionHold <= 0) playIdleMotion();
+    } else if (energy >= 0.4) {
+      const motion = EMOTION_MOTION[emotion];
+      if (motion) playMotion(motion, { hold: EMOTION_MOTION_HOLD });
+    }
+  } else if (emotion === 'neutral') {
+    setPosture('standing');
+  } else if (energy >= 0.4) {
+    const posture = EMOTION_POSTURE[emotion];
+    if (posture) setPosture(posture);
+  }
+}
+
+function updateExpressions(dt) {
+  if (!currentVrm?.expressionManager) return;
+  if (expressionFadeTimer > 0) {
+    expressionFadeTimer -= dt;
+    if (expressionFadeTimer <= 0 && currentEmotion !== 'neutral' && currentEmotion !== 'thinking') {
+      setExpression('neutral', 0.5);
+    }
+  }
+}
+
+// ── Idle Posture System ─────────────────────────────
+// Three layers, applied in order every frame:
+//
+//   1. POSTURE  — a full-body base pose the character settles into. Several
+//                 exist; the agent drifts between them over ~2.5s.
+//   2. STANCE   — a small procedural offset on top of the posture (weight
+//                 shift, arm/head adjust) that re-rolls every 15-40s. This is
+//                 what stops a single base pose from reading as a statue.
+//   3. LIFE     — breathing, sway, saccades, blink (idleUpdate, unchanged).
+//
+// Why pose-based and not a looping animation: of the 20 VRMA clips shipped
+// here, only greeting2 is loop-clean end-to-end (measured — see
+// tools/vrma_to_pose.py --survey). Looping any of the others visibly snaps.
+
+let poseOverrides = {};
+let poseOverrideTimer = 0;
+let blinkTimer = 0;
+let nextBlink = 3 + Math.random() * 4;
+let idleTime = 0;
+
+// ── Gaze (fixation model) ───────────────────────────
+// Real eyes do NOT oscillate. They hold a fixation for ~1-5s, then jump to a
+// new one in 30-80ms. The previous implementation summed two continuous sine
+// waves at ~1.2 and ~1.9 Hz, so the eyes never came to rest — which reads as
+// constant spinning no matter how small the amplitude.
+//
+// Here: hold still, occasionally saccade. Most fixations land near centre
+// (she's looking at you); a rare one glances further away.
+const GAZE_MAX = THREE.MathUtils.degToRad(4.0);  // furthest a glance travels
+const SACCADE_TIME = 0.07;                       // 70ms jump — near-instant
+let gazeX = 0, gazeY = 0;            // current
+let gazeFromX = 0, gazeFromY = 0;    // jumping from
+let gazeToX = 0, gazeToY = 0;        // jumping to
+let gazeSaccade = 1;                 // 0..1 progress through a jump
+let gazeHold = 0;
+let nextGaze = 1.5 + Math.random() * 3.0;
+
+function pickGazeTarget() {
+  // Cluster near centre: cubing keeps most glances small, occasionally wide.
+  const r = () => Math.pow(Math.random() * 2 - 1, 3);
+  gazeFromX = gazeX; gazeFromY = gazeY;
+  gazeToX = r() * GAZE_MAX;
+  gazeToY = r() * GAZE_MAX * 0.6;   // less vertical range than horizontal
+  gazeSaccade = 0;
+}
+
+function updateGaze(dt) {
+  if (gazeSaccade < 1) {
+    gazeSaccade = Math.min(1, gazeSaccade + dt / SACCADE_TIME);
+    // Saccades are ballistic — fast out, hard stop.
+    const e = 1 - Math.pow(1 - gazeSaccade, 3);
+    gazeX = gazeFromX + (gazeToX - gazeFromX) * e;
+    gazeY = gazeFromY + (gazeToY - gazeFromY) * e;
+    return;
+  }
+  gazeHold += dt;
+  if (gazeHold >= nextGaze) {
+    gazeHold = 0;
+    nextGaze = 1.5 + Math.random() * 3.0;
+    pickGazeTarget();
+  }
+}
+
+// Only Standing survives. The mood_* postures harvested from VRMA frames were
+// dropped 2026-07-27: a frozen mid-gesture frame is not a stance, and they read
+// as posing. Real motion (the ./motions/ clips) covers mood far better, and the
+// hand-authored AShape / DoublePeace hold up because they were authored AS
+// poses. Keep this map — it's still the A/B fallback when motion idle is off.
+// StandingBase.json is generated by tools/make_idle_vrma.py (original work);
+// Standing.json came from OWNverse tooling and cannot ship. The generated pose
+// defines 17 bones against Standing.json's 55, which applyBasePose() handles —
+// unlisted bones fall through to the model's own rest pose.
+const POSTURE_SOURCES = {
+  standing: FULL_ASSETS ? './Standing.json' : './StandingBase.json',
+};
+
+// Which posture an emotion settles into. Anything unmapped stays put — the
+// character shouldn't lurch to a new stance over a passing mood.
+const EMOTION_POSTURE = {
+  relaxed: 'relaxed', calm: 'relaxed', warm: 'relaxed', content: 'relaxed',
+  thinking: 'thinking', focused: 'thinking', determined: 'thinking',
+  curious: 'curious', surprised: 'curious', shocked: 'curious',
+  sleepy: 'sleepy', tired: 'sleepy', sad: 'sleepy', sorrow: 'sleepy',
+  smug: 'shy', amused: 'shy',
+};
+
+const postures = {};             // name -> { bone: THREE.Quaternion }
+let POSTURE_BONES = [];          // union of every bone any posture defines
+let posturePrev = null;          // blending FROM (name)
+let postureCur = 'standing';     // blending TO   (name)
+let postureBlend = 1.0;          // 0..1, 1 = fully at postureCur
+const POSTURE_BLEND_TIME = 2.5;  // seconds to drift between postures
+
+// Stance = subtle variation layered on the posture.
+let stanceOffset = {};           // bone -> THREE.Quaternion
+let stanceTarget = {};
+let stanceBlend = 1.0;
+let stanceTimer = 0;
+let nextStanceChange = 15 + Math.random() * 25;
+const STANCE_BLEND_TIME = 3.0;
+
+const _q = new THREE.Quaternion();   // scratch, avoids per-frame allocation
+const _e = new THREE.Euler();
+const IDENTITY_Q = new THREE.Quaternion();  // never mutated — rest fallback
+const _v = new THREE.Vector3();             // scratch for world-position reads
+
+/**
+ * Load a pose file as { bone: THREE.Quaternion } in renderer space.
+ *
+ * COORDINATE SPACE — the rule, and why it is what it is:
+ *
+ * VRM 0.x models face -Z; VRM 1.0 models face +Z. Converting a rotation
+ * between the two conventions negates X and Z. The shipped models are
+ * VRM 1.0, so:
+ *
+ *   pose authored as VRM 0.x  ("vrmVersion": "0")  -> negate X and Z
+ *   pose already VRM 1.0      ("vrmVersion": "1")  -> use as-is
+ *
+ * This is not a local hack. three-vrm-animation does the identical thing in
+ * createVRMAnimationClip():
+ *     values.map((v, i) => metaVersion === "0" && i % 2 === 0 ? -v : v)
+ * (even indices of a quaternion stream are x and z). Because our models are
+ * 1.0, that negation does NOT fire for VRMA playback — which is exactly why
+ * frames lifted out of a .vrma by tools/vrma_to_pose.py need no flip, while
+ * the hand-authored 0.x poses do.
+ *
+ * The older note claiming this was about a 180° Y scene rotation in the
+ * source viewer described the symptom, not the cause.
+ *
+ * Get this wrong and the character's limbs mirror.
+ */
+async function loadPose(url) {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`${resp.status}`);
+    const json = await resp.json();
+    // Prefer the declared VRM version; "space" is an explicit override.
+    const needsFlip = json.space === 'vrm-normalized' ? false
+                    : String(json.vrmVersion ?? '0') === '0';
+    const out = {};
+    for (const [bone, entry] of Object.entries(json.data || {})) {
+      const r = entry?.rotation;
+      if (!r) continue;
+      out[bone] = needsFlip
+        ? new THREE.Quaternion(-r[0], r[1], -r[2], r[3])
+        : new THREE.Quaternion(r[0], r[1], r[2], r[3]);
+    }
+    return out;
+  } catch (e) {
+    console.warn('Failed to load pose:', url, e);
+    return null;
+  }
+}
+
+// How much of a harvested mood pose to actually adopt, 0..1.
+// The mood_* poses are single frames lifted out of GESTURE clips, so at full
+// strength they sit 20-30° from standing (arms 47-82°) and read as posing
+// rather than standing. Pulling them back toward Standing keeps the flavour
+// of the mood without the theatrics. Raise for more expressive, lower for
+// more restrained; 1.0 = the raw harvested frame.
+const POSTURE_STRENGTH = 0.45;
+
+async function loadPostures() {
+  const results = await Promise.all(
+    Object.entries(POSTURE_SOURCES).map(async ([name, url]) => [name, await loadPose(url)])
+  );
+  for (const [name, pose] of results) if (pose) postures[name] = pose;
+  if (!postures.standing) {
+    throw new Error(`base posture ${POSTURE_SOURCES.standing} failed to load`);
+  }
+
+  // Temper every non-standing posture toward the standing pose.
+  const base = postures.standing;
+  for (const [name, pose] of Object.entries(postures)) {
+    if (name === 'standing') continue;
+    for (const [bone, quat] of Object.entries(pose)) {
+      const rest = base[bone];
+      if (!rest) continue;
+      // Capture the harvested rotation BEFORE copy() overwrites it.
+      const target = quat.clone();
+      quat.copy(rest).slerp(target, POSTURE_STRENGTH);
+    }
+  }
+  // Union of bones across every posture — see applyBasePose() for why.
+  const bones = new Set();
+  for (const pose of Object.values(postures)) for (const b of Object.keys(pose)) bones.add(b);
+  POSTURE_BONES = [...bones];
+
+  const gaps = POSTURE_BONES.filter(b => !postures.standing[b]);
+  if (gaps.length) console.warn('Bones absent from Standing (no rest fallback):', gaps);
+
+  setStatus(`Loaded ${Object.keys(postures).length} postures, ${POSTURE_BONES.length} bones`);
+}
+
+/** Drift to a different base posture. No-op if already there or unknown. */
+function setPosture(name) {
+  if (!postures[name] || name === postureCur) return;
+  posturePrev = postureCur;
+  postureCur = name;
+  postureBlend = 0;
+  addTerminalLine(`posture → ${name}`, 'term-meta');
+}
+
+/** Re-roll the subtle stance offset. Small angles only — this is variation, not gesture. */
+function rollStance() {
+  const d = THREE.MathUtils.degToRad;
+  const side = Math.random() < 0.5 ? -1 : 1;   // which leg carries the weight
+  const pick = (deg) => (Math.random() * 2 - 1) * d(deg);
+
+  const next = {};
+  const set = (bone, x, y, z) => {
+    next[bone] = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+  };
+
+  // Weight shift: hips lean, upper body counter-rotates to stay balanced.
+  set('hips',  pick(1.5), side * d(2.5), side * d(2.0));
+  set('spine', pick(1.0), side * d(-1.5), side * d(-1.2));
+  set('chest', pick(1.0), pick(1.5), side * d(-0.8));
+  // Head looks slightly off-axis rather than dead ahead.
+  set('neck',  pick(3.0), pick(4.0), pick(2.5));
+  set('head',  pick(2.5), pick(5.0), pick(3.0));
+  // Arms hang a little differently each time.
+  set('leftUpperArm',  pick(3.5), 0, pick(2.5));
+  set('rightUpperArm', pick(3.5), 0, pick(2.5));
+  set('leftLowerArm',  pick(3.0), 0, 0);
+  set('rightLowerArm', pick(3.0), 0, 0);
+
+  stanceTarget = next;
+  stanceBlend = 0;
+}
+
+/**
+ * Layer 1 + 2: blended posture, then the stance offset on top.
+ * Called every frame before the procedural life layer.
+ */
+function applyBasePose() {
+  if (!currentVrm) return;
+  const h = currentVrm.humanoid;
+  if (!h || !postures[postureCur]) return;
+
+  const base = postures[postureCur];
+  const from = posturePrev ? postures[posturePrev] : null;
+  const blending = from && postureBlend < 1;
+  const rest = postures.standing;
+
+  // Iterate the UNION of bones across all postures, not just this posture's.
+  // Postures come from different sources with different bone coverage —
+  // Standing.json has 55 bones including eyes and jaw, while poses harvested
+  // from VRMA clips have 51 and no eye bones at all. A bone missing from the
+  // active posture used to be left untouched, so anything that composes onto
+  // it (gaze, breathing) accumulated its offset every single frame without
+  // bound. That is what made the eyes roll back into the skull on every
+  // posture except standing. Falling back to Standing's value guarantees a
+  // deterministic base for every bone, every frame.
+  for (const boneName of POSTURE_BONES) {
+    const node = h.getNormalizedBoneNode(boneName);
+    if (!node) continue;
+    // Fallback chain: this posture -> Standing -> identity. The last step
+    // matters for bones Standing doesn't define (the VRM 1.0 thumb
+    // metacarpals), which would otherwise keep the previous posture's
+    // rotation after switching away from it.
+    const target = base[boneName] || rest[boneName] || IDENTITY_Q;
+    const source = (blending && (from[boneName] || rest[boneName] || IDENTITY_Q)) || null;
+    if (source) {
+      node.quaternion.copy(source).slerp(target, postureBlend);
+    } else {
+      node.quaternion.copy(target);
+    }
+  }
+
+  // Stance offset — composed, so it reads as a shift of the posture rather
+  // than a replacement of it.
+  if (Object.keys(stanceOffset).length || Object.keys(stanceTarget).length) {
+    for (const boneName of new Set([...Object.keys(stanceOffset), ...Object.keys(stanceTarget)])) {
+      const node = h.getNormalizedBoneNode(boneName);
+      if (!node) continue;
+      const a = stanceOffset[boneName];
+      const b = stanceTarget[boneName];
+      if (a && b)      _q.copy(a).slerp(b, stanceBlend);
+      else if (b)      _q.copy(b);
+      else             _q.copy(a);
+      node.quaternion.multiply(_q);
+    }
+  }
+
+}
+
+/**
+ * Explicit one-shot pose hold (AShape / DoublePeace buttons).
+ *
+ * Deliberately NOT inside applyBasePose(): that function is skipped in motion
+ * mode, where the AnimationMixer owns the bones — so keeping the override
+ * there silently disabled the pose buttons whenever motion idle was on. It
+ * runs last in both modes, so it wins over posture and animation alike.
+ */
+function applyPoseOverride(dt) {
+  if (poseOverrideTimer <= 0 || !currentVrm) return;
+  const h = currentVrm.humanoid;
+  if (!h) return;
+  const fade = Math.min(1, poseOverrideTimer / 2.0);
+  for (const [boneName, quat] of Object.entries(poseOverrides)) {
+    const node = h.getNormalizedBoneNode(boneName);
+    if (node) node.quaternion.slerp(quat, fade);
+  }
+  poseOverrideTimer -= dt;
+}
+
+/** Quaternion equality by dot product — tolerant of the float noise that
+ *  survives a normalize, unlike Quaternion.equals()'s exact compare. */
+function sameRotation(a, b) {
+  return Math.abs(a.dot(b)) > 0.999999;
+}
+
+// ── Procedural offset guard ─────────────────────────
+// Every procedural layer (breathing, sway, auto-gesture, lip-sync) composes
+// onto bones with quaternion.multiply(). That is only bounded if something
+// rewrites the bone from a known value each frame — normally the mixer.
+//
+// The mixer does NOT always do that. three.js writes no change for a keyframe
+// track whose values never vary, so on a clip that pins a bone at a constant
+// angle (our generated clips hold the arms at a constant ±70°) the bone is left
+// exactly as the last frame ended — and the offset integrates. That is what
+// spun the hips, and then the head and arms, into free rotation.
+//
+// This has now bitten three times: the eyes rolling back, the hips tumbling,
+// and the arms spinning about their own axis. Rather than patch each site, the
+// whole procedural pass is bracketed: capture a base per bone before it runs,
+// and if a bone still holds exactly what we left there last frame, nothing else
+// has authored it since, so restore the base instead of compounding. Offsets
+// within a single frame still compose normally, because the base is captured
+// once per frame rather than once per write.
+const PROC_BONES = [
+  'hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
+  'leftShoulder', 'rightShoulder', 'leftUpperArm', 'rightUpperArm',
+  'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand',
+  'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg',
+  'leftFoot', 'rightFoot',
+];
+// Eyes are deliberately absent: updateGaze() writes them absolutely and is
+// their sole author, so they need no guard.
+const procBase = new Map();
+const procWrote = new Map();
+
+function beginProceduralFrame() {
+  const h = currentVrm?.humanoid;
+  if (!h) return;
+  for (const name of PROC_BONES) {
+    const node = h.getNormalizedBoneNode(name);
+    if (!node) continue;
+    let base = procBase.get(name);
+    if (!base) procBase.set(name, base = new THREE.Quaternion());
+    const wrote = procWrote.get(name);
+    if (wrote && sameRotation(node.quaternion, wrote)) node.quaternion.copy(base);
+    base.copy(node.quaternion);
+  }
+}
+
+function endProceduralFrame() {
+  const h = currentVrm?.humanoid;
+  if (!h) return;
+  for (const name of PROC_BONES) {
+    const node = h.getNormalizedBoneNode(name);
+    if (!node) continue;
+    let wrote = procWrote.get(name);
+    if (!wrote) procWrote.set(name, wrote = new THREE.Quaternion());
+    wrote.copy(node.quaternion);
+  }
+}
+
+/** Advance posture/stance timers. Separate from apply so it ticks once per frame. */
+function updatePostures(dt) {
+  if (postureBlend < 1) {
+    postureBlend = Math.min(1, postureBlend + dt / POSTURE_BLEND_TIME);
+    if (postureBlend >= 1) posturePrev = null;
+  }
+  if (stanceBlend < 1) {
+    stanceBlend = Math.min(1, stanceBlend + dt / STANCE_BLEND_TIME);
+    if (stanceBlend >= 1) { stanceOffset = stanceTarget; stanceTarget = {}; }
+  }
+  stanceTimer += dt;
+  if (stanceTimer >= nextStanceChange) {
+    stanceTimer = 0;
+    nextStanceChange = 15 + Math.random() * 25;
+    rollStance();
+  }
+}
+
+// Back-compat alias — older call sites (VRMA fadeback) still say this.
+const applyStandingPose = applyBasePose;
+
+function idleUpdate(dt) {
+  if (!currentVrm || gestureActive) return;
+  const motionMode = settingsState.motionIdle;
+  if (!motionMode && !postures[postureCur]) return;
+  idleTime += dt;
+  const t = idleTime;
+  const h = currentVrm.humanoid;
+  if (!h) return;
+
+  // In motion mode the AnimationMixer owns the bones — it has already written
+  // this frame's pose, and everything below composes on top of it. Applying a
+  // static base pose here would overwrite the animation entirely.
+  if (!motionMode) applyStandingPose();
+  applyPoseOverride(dt);   // works in both modes; must run after the base layer
+
+  // Breathing
+  const chest = h.getNormalizedBoneNode('chest');
+  if (chest) {
+    const breath = Math.sin(t * 1.5) * 0.008;
+    chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(breath, 0, 0)));
+  }
+
+  // Neck sway
+  const neck = h.getNormalizedBoneNode('neck');
+  if (neck) {
+    const nx = Math.sin(t * 0.4) * 0.01;
+    const nz = Math.sin(t * 0.3) * 0.013;
+    neck.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(nx, 0, nz)));
+  }
+
+  // Upper arm subtle sway
+  const armSway = Math.sin(t * 1.5 + 0.7) * THREE.MathUtils.degToRad(2.5);
+  const lArm = h.getNormalizedBoneNode('leftUpperArm');
+  const rArm = h.getNormalizedBoneNode('rightUpperArm');
+  if (lArm) lArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(armSway, 0, 0)));
+  if (rArm) rArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(armSway, 0, 0)));
+
+  // Spring bone excitation
+  const springBounce = Math.sin(t * 2.3) * THREE.MathUtils.degToRad(0.15);
+  const springBounce2 = Math.sin(t * 1.7 + 1.2) * THREE.MathUtils.degToRad(0.1);
+  const bounceTotal = springBounce + springBounce2;
+  if (chest) {
+    chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, bounceTotal)));
+  }
+
+  // Gaze — fixation + saccade, not oscillation. Both eyes get the identical
+  // rotation (conjugate gaze); anything else looks cross-eyed.
+  //
+  // SET, never multiply. Composing onto the eye bone requires something else
+  // to rewrite it from a known base every single frame, and that assumption
+  // has broken twice now — once when a posture omitted the eye bones, and
+  // again in motion mode. Any frame where nothing resets the eyes, a
+  // multiply integrates and the eyes wind back into the skull. Writing the
+  // rotation absolutely makes gaze the sole authority over the eyes, so the
+  // failure is impossible by construction rather than by convention.
+  updateGaze(dt);
+  const lEye = h.getNormalizedBoneNode('leftEye');
+  const rEye = h.getNormalizedBoneNode('rightEye');
+  if (lEye || rEye) {
+    _e.set(gazeY, gazeX, 0);
+    _q.setFromEuler(_e);
+    if (lEye) lEye.quaternion.copy(_q);
+    if (rEye) rEye.quaternion.copy(_q);
+  }
+
+  // Hip weight shift. Safe to multiply: beginProceduralFrame() guarantees the
+  // bone starts each frame from a base this layer did not itself produce.
+  const hips = h.getNormalizedBoneNode('hips');
+  if (hips) {
+    const shift = Math.sin(t * 0.3) * THREE.MathUtils.degToRad(1.0);
+    hips.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, shift)));
+  }
+
+  // Blink
+  blinkTimer += dt;
+  if (blinkTimer >= nextBlink) {
+    blinkTimer = 0;
+    nextBlink = 3 + Math.random() * 4;
+    doBlink();
+  }
+}
+
+async function doBlink() {
+  const em = currentVrm?.expressionManager;
+  if (!em) return;
+  const candidates = ['blink','Blink','blinkLeft','blinkRight','Blink_L','Blink_R','Eye Close','Fcl_EYE_Close'];
+  for (const name of candidates) {
+    if (em.expressionMap[name]) {
+      em.setValue(name, 0.85);
+      setTimeout(() => em.setValue(name, 0), 60);
+      break;
+    }
+  }
+}
+
+// ── Lip Sync ────────────────────────────────────────
+let audioCtx = null;
+let analyser = null;
+let audioSource = null;
+let lipSyncActive = false;
+
+function handleAgentAudioTrack(track) {
+  const mediaStream = new MediaStream([track.mediaStreamTrack]);
+
+  // Audio playback via <audio> element
+  let audioEl = document.getElementById('agent-audio');
+  if (!audioEl) {
+    audioEl = document.createElement('audio');
+    audioEl.id = 'agent-audio';
+    audioEl.autoplay = true;
+    audioEl.style.display = 'none';
+    document.body.appendChild(audioEl);
+  }
+  audioEl.srcObject = mediaStream;
+  audioEl.play().catch(e => console.warn('Audio play failed:', e));
+
+  // Analyser for lipsync
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const source = audioCtx.createMediaStreamSource(mediaStream);
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  analyser.smoothingTimeConstant = 0.6;
+  source.connect(analyser);
+  lipSyncActive = true;
+  speechEnergyTarget = 0.5;
+
+  setStatus('Agent speaking...');
+
+  track.on('muted', () => {
+    lipSyncActive = false;
+    speechEnergyTarget = 0;
+    if (currentVrm?.expressionManager) {
+      currentVrm.expressionManager.setValue('aa', 0);
+      currentVrm.expressionManager.setValue('oh', 0);
+      currentVrm.expressionManager.setValue('ee', 0);
+      currentVrm.expressionManager.setValue('ou', 0);
+      currentVrm.expressionManager.setValue('ih', 0);
+    }
+  });
+
+  track.on('unmuted', () => {
+    lipSyncActive = true;
+    speechEnergyTarget = 0.5;
+  });
+}
+
+function updateLipSync() {
+  if (!lipSyncActive || !analyser || !currentVrm?.expressionManager) return;
+  const em = currentVrm.expressionManager;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const bins = data.length;
+  let lowSum = 0, midSum = 0, highSum = 0;
+  const lowEnd = Math.floor(bins * 0.15);
+  const midEnd = Math.floor(bins * 0.4);
+  for (let i = 0; i < lowEnd; i++) lowSum += data[i];
+  for (let i = lowEnd; i < midEnd; i++) midSum += data[i];
+  for (let i = midEnd; i < bins; i++) highSum += data[i];
+  const lowAvg = lowSum / (lowEnd * 255);
+  const midAvg = midSum / ((midEnd - lowEnd) * 255);
+  const highAvg = highSum / ((bins - midEnd) * 255);
+
+  em.setValue('aa', Math.min(0.29, lowAvg * 0.9));
+  em.setValue('oh', Math.min(0.22, lowAvg * 0.72 * (1 - midAvg)));
+  em.setValue('ee', Math.min(0.22, midAvg * 0.86));
+  em.setValue('ou', Math.min(0.18, highAvg * 1.08));
+  em.setValue('ih', Math.min(0.22, midAvg * 0.86) * 0.5);
+  speechEnergyTarget = Math.min(1.0, (lowAvg + midAvg + highAvg) * 2.5);
+}
+
+function stopLipSync() {
+  if (audioSource) { try { audioSource.stop(); } catch {} audioSource = null; }
+  lipSyncActive = false;
+  if (currentVrm?.expressionManager) {
+    currentVrm.expressionManager.setValue('aa', 0);
+    currentVrm.expressionManager.setValue('ih', 0);
+    currentVrm.expressionManager.setValue('ou', 0);
+    currentVrm.expressionManager.setValue('ee', 0);
+    currentVrm.expressionManager.setValue('oh', 0);
+  }
+}
+
+// ── Auto-Gesture System ────────────────────────────
+let speechEnergy = 0;
+let speechEnergyTarget = 0;
+const AG_SMOOTHING = 0.05;
+let agFadeTimer = 0;
+let agTimer = 0;
+let autoGesturesEnabled = true;
+let agNextGesture = 5;
+let agCurrentIntensity = 0;
+let agTargetIntensity = 0;
+let agGesturePhase = 0;
+let agGestureStart = 0;
+let agActiveGesture = null;
+let agGestureTime = 0;
+const AG_GESTURE_INTERVAL = [0.8, 2.5];
+const AG_GESTURE_DURATION = 3.0;
+
+const AG_GESTURES = [
+  { name: 'headTilt', weight: 3, update: function(dt, intensity, h, t) {
+    const head = h.getNormalizedBoneNode('head');
+    if (head) {
+      const tilt = Math.sin(t * 1.2) * intensity * THREE.MathUtils.degToRad(12);
+      head.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt)));
+    }
+  }},
+  { name: 'shoulderRaise', weight: 2, update: function(dt, intensity, h, t) {
+    const isLeft = (agGesturePhase % 2 === 0);
+    const arm = h.getNormalizedBoneNode(isLeft ? 'leftUpperArm' : 'rightUpperArm');
+    if (arm) {
+      const lift = Math.sin(t * 2.0) * intensity * THREE.MathUtils.degToRad(12);
+      arm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-lift, lift * 0.3, 0)));
+    }
+    const otherArm = h.getNormalizedBoneNode(isLeft ? 'rightUpperArm' : 'leftUpperArm');
+    if (otherArm) {
+      const drop = Math.sin(t * 2.0) * intensity * THREE.MathUtils.degToRad(3);
+      otherArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(drop, 0, 0)));
+    }
+  }},
+  { name: 'armGesture', weight: 2, update: function(dt, intensity, h, t) {
+    if (agGesturePhase % 2 === 0) {
+      const arm = h.getNormalizedBoneNode('leftUpperArm');
+      if (arm) {
+        const spread = Math.sin(t * 1.5) * intensity * THREE.MathUtils.degToRad(11);
+        arm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, spread)));
+      }
+      const rArm = h.getNormalizedBoneNode('rightUpperArm');
+      if (rArm) {
+        const compensate = Math.sin(t * 1.5) * intensity * THREE.MathUtils.degToRad(3);
+        rArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -compensate)));
+      }
+    } else {
+      const arm = h.getNormalizedBoneNode('rightUpperArm');
+      if (arm) {
+        const spread = Math.sin(t * 1.5) * intensity * THREE.MathUtils.degToRad(11);
+        arm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, spread)));
+      }
+      const lArm = h.getNormalizedBoneNode('leftUpperArm');
+      if (lArm) {
+        const compensate = Math.sin(t * 1.5) * intensity * THREE.MathUtils.degToRad(3);
+        lArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -compensate)));
+      }
+    }
+  }},
+  { name: 'nod', weight: 1, update: function(dt, intensity, h, t) {
+    const head = h.getNormalizedBoneNode('head');
+    if (head) {
+      const nod = Math.sin(t * 2.5) * intensity * THREE.MathUtils.degToRad(15);
+      head.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(nod, 0, 0)));
+    }
+  }},
+  { name: 'armSpread', weight: 2, update: function(dt, intensity, h, t) {
+    const lArm = h.getNormalizedBoneNode('leftUpperArm');
+    const rArm = h.getNormalizedBoneNode('rightUpperArm');
+    const spread = Math.sin(t * 1.8) * intensity * THREE.MathUtils.degToRad(14);
+    if (lArm) lArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, spread)));
+    if (rArm) rArm.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -spread)));
+  }},
+  { name: 'headTurn', weight: 2, update: function(dt, intensity, h, t) {
+    const head = h.getNormalizedBoneNode('head');
+    const neck = h.getNormalizedBoneNode('neck');
+    const turn = Math.sin(t * 0.8) * intensity * THREE.MathUtils.degToRad(16);
+    if (neck) neck.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn, 0)));
+    if (head) head.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, turn * 0.4, 0)));
+  }},
+  { name: 'deepBreath', weight: 1, update: function(dt, intensity, h, t) {
+    const chest = h.getNormalizedBoneNode('chest');
+    const head = h.getNormalizedBoneNode('head');
+    const breath = Math.sin(t * 0.6) * intensity * THREE.MathUtils.degToRad(5);
+    const headTilt = Math.sin(t * 0.6) * intensity * THREE.MathUtils.degToRad(4);
+    if (chest) chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(breath, 0, 0)));
+    if (head) head.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-headTilt, 0, 0)));
+  }},
+  { name: 'handGesture', weight: 3, update: function(dt, intensity, h, t) {
+    const isLeft = (agGesturePhase % 2 === 0);
+    const lower = h.getNormalizedBoneNode(isLeft ? 'leftLowerArm' : 'rightLowerArm');
+    const upper = h.getNormalizedBoneNode(isLeft ? 'leftUpperArm' : 'rightUpperArm');
+    const rotate = Math.sin(t * 2.2) * intensity * THREE.MathUtils.degToRad(10);
+    const lift = Math.sin(t * 1.5) * intensity * THREE.MathUtils.degToRad(6);
+    if (lower) lower.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotate, 0)));
+    if (upper) upper.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-lift, 0, 0)));
+    const otherLower = h.getNormalizedBoneNode(isLeft ? 'rightLowerArm' : 'leftLowerArm');
+    if (otherLower) otherLower.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -rotate * 0.3, 0)));
+  }}
+];
+
+function agPickGesture() {
+  const totalWeight = AG_GESTURES.reduce((s, g) => s + g.weight, 0);
+  let r = Math.random() * totalWeight;
+  for (const g of AG_GESTURES) {
+    r -= g.weight;
+    if (r <= 0) return g;
+  }
+  return AG_GESTURES[0];
+}
+
+function updateAutoGestures(dt) {
+  const h = currentVrm?.humanoid;
+  if (!h) return;
+  speechEnergy += (speechEnergyTarget - speechEnergy) * AG_SMOOTHING;
+  if (lipSyncActive) {
+    agFadeTimer = 0;
+    agTargetIntensity = 0.5 + speechEnergy * 0.5;
+    agCurrentIntensity += (agTargetIntensity - agCurrentIntensity) * 0.1;
+    agTimer += dt;
+    if (autoGesturesEnabled && !agActiveGesture) {
+      if (agTimer >= agNextGesture) {
+        agActiveGesture = agPickGesture();
+        agGesturePhase = Math.floor(Math.random() * 2);
+        agGestureTime = 0;
+        agTimer = 0;
+        agNextGesture = AG_GESTURE_INTERVAL[0] + Math.random() * (AG_GESTURE_INTERVAL[1] - AG_GESTURE_INTERVAL[0]);
+      }
+    } else {
+      agGestureTime += dt;
+      if (agGestureTime >= AG_GESTURE_DURATION) {
+        agActiveGesture = null;
+        agGestureTime = 0;
+      } else {
+        const progress = agGestureTime / AG_GESTURE_DURATION;
+        let easeFactor;
+        if (progress < 0.15) easeFactor = progress / 0.15;
+        else if (progress > 0.85) easeFactor = (1.0 - progress) / 0.15;
+        else easeFactor = 1.0;
+        agActiveGesture.update(dt, agCurrentIntensity * easeFactor, h, agGestureTime);
+      }
+    }
+  } else {
+    agFadeTimer += dt;
+    agCurrentIntensity = Math.max(0, agCurrentIntensity - dt * 2.0);
+    agActiveGesture = null;
+    agGestureTime = 0;
+    agTimer = 0;
+  }
+}
+
+// ── LiveKit Voice Session ──────────────────────────
+let livekitRoom = null;
+let lkConnected = false;
+let lkAudioCtx = null;
+
+// Identities in the room that are NOT the agent. Anything else publishing
+// audio is treated as the agent voice. Filtering matters: without it, a second
+// browser (or the presence bridge) would drive playback and lipsync.
+const NON_AGENT_IDENTITIES = ['avatar-browser', 'presence-bridge'];
+function isAgentParticipant(participant) {
+  const id = participant?.identity || '';
+  if (!id) return false;
+  return !NON_AGENT_IDENTITIES.some(n => id.startsWith(n));
+}
+
+// Same-origin /token is the combined avatar_server (:18080 style). The
+// standalone token server on :7882 is the fallback for deployments where the
+// renderer is served by a plain static server (:8080 style).
+async function getLiveKitToken(identity) {
+  // The token server bakes the room into the grant; when this build targets a
+  // specific room (public/:18080 → the test agent), pass it explicitly.
+  // avatar_server.py honors `?room=`, falling back to its own default when
+  // absent — so the private build (empty room) is unchanged.
+  const room = resolveConfig().livekitRoom;
+  let q = `?identity=${encodeURIComponent(identity)}`;
+  if (room) q += `&room=${encodeURIComponent(room)}`;
+  const candidates = [`/token${q}`, `http://${location.hostname}:7882/token${q}`];
+  let lastErr = null;
+  for (const url of candidates) {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) { lastErr = new Error(`${url} -> ${resp.status}`); continue; }
+      const data = await resp.json();
+      if (data && data.token) return data.token;
+      lastErr = new Error(`${url} -> no token field`);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw new Error(`Token fetch failed (${lastErr ? lastErr.message : 'unknown'})`);
+}
+
+async function connectLiveKit() {
+  if (!currentVrm) { setStatus('VRM not loaded yet'); return; }
+  connectBtn.disabled = true;
+  connectBtn.textContent = 'Connecting...';
+
+  try {
+    const token = await getLiveKitToken('avatar-browser');
+    const lkUrl = `ws://${location.hostname}:7880`;
+
+    livekitRoom = new Room({
+      adaptiveStream: false,
+      dynacast: false,  // KEY FIX: dynacast SDP munging breaks transceivers in Brave
+      audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true },
+      rtcConfig: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' },
+        ],
+      },
+    });
+
+    livekitRoom.on(RoomEvent.TrackSubscribed, (track, pub, participant) => {
+      if (track.kind === 'audio' && isAgentParticipant(participant)) {
+        handleAgentAudioTrack(track);
+      }
+    });
+
+    livekitRoom.on(RoomEvent.TrackPublished, (pub, participant) => {
+      if (pub.kind === 'audio' && isAgentParticipant(participant)) pub.setSubscribed(true);
+    });
+
+    livekitRoom.on(RoomEvent.DataReceived, (payload) => {
+      try {
+        const text = new TextDecoder().decode(payload);
+        let msg;
+        try { msg = JSON.parse(text); } catch { msg = null; }
+
+        // Extensions see every event before the core's own handling, and
+        // cannot suppress it — they observe, they don't intercept.
+        if (msg) dispatchToExtensions(msg);
+
+        if (msg && msg.type === 'presence_update') {
+          const emotion = msg.payload?.emotion || 'neutral';
+          const energy = msg.payload?.energy || 0.5;
+          setExpression(emotion, energy);
+          const vrmaForEmotion = EMOTION_VRMA_MAP[emotion];
+          if (vrmaForEmotion && !gestureActive && !fadingBack) {
+            const now = Date.now();
+            const lastTime = lastEmotionGesture[emotion] || 0;
+            if (now - lastTime > EMOTION_GESTURE_COOLDOWN * 1000) {
+              lastEmotionGesture[emotion] = now;
+              playVRMA(vrmaForEmotion);
+            }
+          }
+        } else if (msg && msg.type === 'agent:agent-transcript') {
+          const transcript = msg.payload?.transcript || '';
+          if (msg.payload?.final) {
+            if (settingsState.subtitle) {
+              subtitleEl.style.display = 'block';
+              subtitleEl.textContent = transcript.slice(0, 200);
+              setTimeout(() => { subtitleEl.style.display = 'none'; }, 8000);
+            }
+            addTerminalLine(transcript, 'term-response');
+          } else {
+            addTerminalLine(transcript, 'term-thinking');
+            showTerminal();
+          }
+        } else if (msg && msg.type === 'agent:user-transcript') {
+          // What the agent believes you said. Typed input is echoed locally
+          // already, so only render the STT path here — seeing the actual
+          // transcription is the fastest way to spot STT garbage.
+          if (msg.payload?.source !== 'text') {
+            addTerminalLine('you: ' + (msg.payload?.transcript || ''), 'term-user');
+            showTerminal();
+          }
+        } else if (msg && msg.type === 'agent:thinking-start') {
+          addTerminalLine('— thinking —', 'term-meta');
+          showTerminal();
+        } else if (msg && msg.type === 'agent:speaking-start') {
+          addTerminalLine('— speaking —', 'term-meta');
+        } else if (msg && msg.type === 'agent:speaking-stop') {
+          if (currentVrm?.expressionManager) {
+            currentVrm.expressionManager.setValue('aa', 0);
+            currentVrm.expressionManager.setValue('oh', 0);
+            currentVrm.expressionManager.setValue('ee', 0);
+            currentVrm.expressionManager.setValue('ou', 0);
+            currentVrm.expressionManager.setValue('ih', 0);
+          }
+        } else if (msg && msg.type === 'agent:listening-start') {
+          addTerminalLine('— listening —', 'term-meta');
+          showTerminal();
+        } else if (msg && msg.type === 'gesture') {
+          const vrmaName = GESTURE_MAP[msg.payload?.gesture || msg.gesture];
+          if (vrmaName) playVRMA(vrmaName);
+        } else if (msg && msg.type === 'interrupt') {
+          if (currentAction) { currentAction.fadeOut(0.2); currentAction = null; }
+          gestureActive = false;
+          fadingBack = false;
+        } else if (msg && msg.type === 'agent:session-reset') {
+          addTerminalLine('— session reset —', 'term-meta');
+        } else {
+          addTerminalLine(text.slice(0, 500), 'term-thinking');
+          showTerminal();
+        }
+      } catch {}
+    });
+
+    livekitRoom.on(RoomEvent.Disconnected, () => {
+      lkConnected = false;
+      setStatus('Disconnected');
+      connectBtn.textContent = 'Connect';
+      connectBtn.classList.remove('connected');
+      connectBtn.disabled = false;
+      stopLipSync();
+      micMuted = false; muteBtn.classList.remove('visible', 'muted');
+    });
+
+    await livekitRoom.connect(lkUrl, token);
+
+    // Subscribe to already-published tracks
+    for (const [, participant] of livekitRoom.remoteParticipants) {
+      if (!participant || !isAgentParticipant(participant)) continue;
+      const tracks = participant.trackPublications || participant.tracks;
+      if (!tracks) continue;
+      for (const [, pub] of tracks) {
+        if (!pub) continue;
+        if (pub.isSubscribed && pub.track && pub.track.kind === 'audio') {
+          handleAgentAudioTrack(pub.track);
+        }
+      }
+    }
+
+    // Publish microphone.
+    //
+    // This used to swallow the error and then announce "Voice connected —
+    // speak!" regardless, so a failure looked exactly like success: connected,
+    // silent, and being told to talk. Say what actually happened.
+    //
+    // The usual cause is not a denied permission but an insecure origin:
+    // browsers only expose getUserMedia on HTTPS or localhost, so over plain
+    // http:// to an IP `navigator.mediaDevices` is undefined and there is
+    // nothing to prompt with. Name that case, because "mic failed" sends you
+    // hunting through browser permissions that were never asked for.
+    let micOk = false;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(window.isSecureContext
+          ? 'this browser exposes no microphone API'
+          : `insecure origin (${location.origin}) — browsers only allow the ` +
+            'microphone over HTTPS or localhost. Reach this page on ' +
+            'http://localhost (an SSH tunnel works) or serve it over HTTPS.');
+      }
+      await livekitRoom.localParticipant.setMicrophoneEnabled(true, { echoCancellation: true, noiseSuppression: true });
+      micOk = true;
+    } catch (micErr) {
+      console.error('Mic publish failed:', micErr);
+      addTerminalLine(`microphone unavailable — ${micErr.message}`, 'term-error');
+    }
+
+    lkConnected = true;
+    connectBtn.textContent = 'Disconnect';
+    connectBtn.classList.add('connected');
+    connectBtn.disabled = false;
+    setStatus(micOk
+      ? 'Voice connected - speak!'
+      : 'Connected WITHOUT microphone — she cannot hear you (see terminal)');
+    if (micOk) { micMuted = false; setMuteUI(); muteBtn.classList.add('visible'); }
+  } catch (e) {
+    console.error('LiveKit connect error:', e);
+    setStatus('Connection failed: ' + e.message);
+    connectBtn.textContent = 'Connect';
+    connectBtn.disabled = false;
+  }
+}
+
+async function disconnectLiveKit() {
+  if (livekitRoom) {
+    await livekitRoom.disconnect();
+    livekitRoom = null;
+  }
+  lkConnected = false;
+  stopLipSync();
+  setStatus('Disconnected');
+  connectBtn.textContent = 'Connect';
+  connectBtn.classList.remove('connected');
+  micMuted = false; muteBtn.classList.remove('visible', 'muted');
+}
+
+connectBtn.onclick = () => {
+  if (lkConnected) disconnectLiveKit();
+  else connectLiveKit();
+};
+
+// ── Mic mute ──────────────────────────────────────
+// Client-side only: setMicrophoneEnabled(false) unpublishes the local audio
+// track so nothing reaches the adapter's VAD at all. No server round-trip.
+const muteBtn = document.getElementById('mute-btn');
+let micMuted = false;
+function setMuteUI() {
+  muteBtn.classList.toggle('muted', micMuted);
+  muteBtn.textContent = micMuted ? '🔇 Muted' : '🎙 Mute';
+  muteBtn.title = micMuted ? 'Mic off — click to unmute' : 'Mic live — click to mute';
+}
+async function toggleMute() {
+  if (!livekitRoom || !lkConnected) return;
+  const next = !micMuted;
+  try {
+    await livekitRoom.localParticipant.setMicrophoneEnabled(!next);
+    micMuted = next;
+    setMuteUI();
+    if (micMuted) setStatus('Mic muted — she cannot hear you');
+    else setStatus('Voice connected - speak!');
+  } catch (e) {
+    addTerminalLine('mute toggle failed: ' + e.message, 'term-error');
+  }
+}
+muteBtn.onclick = toggleMute;
+// 'M' toggles mute while connected (ignored when typing in a text field).
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'm' && e.key !== 'M') return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  if (lkConnected) toggleMute();
+});
+
+// ── Settings Menu ─────────────────────────────────
+const settingsState = resolveConfig();
+
+// Single place that maps settingsState -> DOM. Called on boot and after every
+// toggle, so the menu, the panels and the keyboard shortcuts can never
+// disagree about what is currently on.
+function applySettings() {
+  // NB: named controlsEl, not controls — `controls` is the module-level
+  // OrbitControls instance and shadowing it here would be a trap.
+  const termPanel  = document.getElementById('terminal-panel');
+  const termForm   = document.getElementById('terminal-form');
+  const controlsEl = document.getElementById('controls');
+  const dbg        = document.getElementById('debug-overlay');
+  const subtitle   = document.getElementById('subtitle');
+
+  // The text input is meaningless with the panel hidden — showing it forces
+  // the terminal open rather than silently doing nothing.
+  if (settingsState.textInput) settingsState.terminal = true;
+
+  if (termPanel) termPanel.classList.toggle('visible', !!settingsState.terminal);
+  if (termForm)  termForm.classList.toggle('visible',  !!settingsState.textInput);
+  if (controlsEl) controlsEl.classList.toggle('visible', !!settingsState.gestureButtons);
+  if (dbg)       dbg.classList.toggle('visible',       !!settingsState.debug);
+  if (subtitle)  subtitle.classList.toggle('off',      !settingsState.subtitle);
+
+  autoGesturesEnabled = !!settingsState.gestures;
+
+  // Theme first — the grid texture samples --grid, so it must be rebuilt
+  // after the CSS variables change, not before.
+  const wantPurple = !settingsState.ayumiTheme;
+  const isPurple = document.documentElement.dataset.theme === 'purple';
+  if (wantPurple) document.documentElement.dataset.theme = 'purple';
+  else delete document.documentElement.dataset.theme;
+  const themeChanged = wantPurple !== isPurple;
+
+  if (settingsState.groundShadow && !groundShadow) groundShadow = makeGroundShadow();
+  if (groundShadow) groundShadow.visible = !!settingsState.groundShadow;
+
+  if (themeChanged && floorGrid) {   // canvas texture is baked — rebuild it
+    scene.remove(floorGrid);
+    floorGrid.material.map?.dispose();
+    floorGrid.material.dispose();
+    floorGrid.geometry.dispose();
+    floorGrid = null;
+  }
+  if (settingsState.floorGrid && !floorGrid) floorGrid = makeFloorGrid();
+  if (floorGrid) floorGrid.visible = !!settingsState.floorGrid;
+
+  // Switching idle mode at runtime has to start or stop the looping base
+  // action, otherwise the mixer keeps driving bones the posture system is
+  // also trying to write (or nothing drives them at all).
+  if (settingsState.motionIdle) {
+    if (!motionAction && Object.keys(vrmaClips).length) playIdleMotion();
+  } else if (motionAction) {
+    motionAction.fadeOut(MOTION_FADE);
+    motionAction = null;
+    motionName = null;
+  }
+
+  // Reflect state back into the menu toggles.
+  document.querySelectorAll('.setting-row').forEach(row => {
+    const key = row.dataset.toggle;
+    const toggle = row.querySelector('.toggle');
+    if (key && toggle) toggle.classList.toggle('on', !!settingsState[key]);
+  });
+}
+
+// Menu toggle button
+document.getElementById('menu-btn').addEventListener('click', () => {
+  const panel = document.getElementById('settings-panel');
+  const btn = document.getElementById('menu-btn');
+  panel.classList.toggle('visible');
+  btn.classList.toggle('active');
+});
+
+// Close settings panel when clicking outside
+document.addEventListener('click', (e) => {
+  const panel = document.getElementById('settings-panel');
+  const btn = document.getElementById('menu-btn');
+  if (!panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+    panel.classList.remove('visible');
+    btn.classList.remove('active');
+  }
+});
+
+// Setting toggles
+document.querySelectorAll('.setting-row').forEach(row => {
+  row.addEventListener('click', () => {
+    const setting = row.dataset.toggle;
+    if (!setting) return;
+    settingsState[setting] = !settingsState[setting];
+    applySettings();
+    if (setting === 'textInput' && settingsState.textInput) {
+      document.getElementById('terminal-input')?.focus();
+    }
+  });
+});
+
+// D toggles the debug HUD — but never while typing in the terminal.
+addEventListener('keydown', (e) => {
+  if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'd' || e.key === 'D') {
+    settingsState.debug = !settingsState.debug;
+    applySettings();
+  }
+});
+
+// ── Terminal Panel ─────────────────────────────────
+function addTerminalLine(text, className) {
+  const log = document.getElementById('terminal-log');
+  if (!log) return;
+  const line = document.createElement('div');
+  line.className = 'term-line ' + (className || 'term-thinking');
+  // 300 was fine when this only carried status chatter, but the terminal is a
+  // real chat surface now — it was cutting her replies mid-sentence (a 786-char
+  // handover summary arrived as 300 chars and an ellipsis). The panel scrolls;
+  // let messages be messages. The cap only exists to survive pathological output.
+  const display = text.length > 4000 ? text.slice(0, 4000) + '…' : text;
+  line.textContent = display;
+  log.appendChild(line);
+  while (log.children.length > 50) log.removeChild(log.firstChild);
+  log.scrollTop = log.scrollHeight;
+}
+function showTerminal() {
+  if (!settingsState.terminal) return;
+  document.getElementById('terminal-panel')?.classList.add('visible');
+}
+
+// ── Terminal Text Input ────────────────────────────
+// Sends typed text to the agent over the LiveKit data channel as a
+// `client:message` control packet. The hermes-livekit adapter injects it
+// exactly as if it had been spoken and transcribed, so gateway commands
+// (`/new`, `!approve`, …) are handled the same as from any other surface.
+const CONTROL_TOPIC = 'hermes-control';
+
+async function sendTerminalText(text) {
+  const trimmed = (text || '').trim();
+  if (!trimmed) return;
+
+  if (!livekitRoom || !lkConnected) {
+    addTerminalLine('not connected — click Connect first', 'term-error');
+    return;
+  }
+
+  try {
+    const packet = new TextEncoder().encode(
+      JSON.stringify({ type: 'client:message', text: trimmed })
+    );
+    await livekitRoom.localParticipant.publishData(packet, {
+      reliable: true,
+      topic: CONTROL_TOPIC,
+    });
+    addTerminalLine('> ' + trimmed, 'term-user');
+  } catch (e) {
+    console.error('Text send failed:', e);
+    addTerminalLine('send failed: ' + e.message, 'term-error');
+  }
+}
+
+document.getElementById('terminal-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = document.getElementById('terminal-input');
+  if (!input) return;
+  const text = input.value;
+  input.value = '';
+  sendTerminalText(text);
+});
+
+// ── Motion Library (looping, BVH-derived) ──────────
+// These come from the SillyTavern VRM asset pack: Mixamo motion already
+// retargeted to a VRM rig, converted BVH -> VRMA by tools/bvh_to_vrma.py.
+// Unlike the 20 gesture clips in ./vrma/ (only greeting2 loops), every one of
+// these loops cleanly, so they can carry the idle base layer as real motion
+// instead of a static pose with procedural jitter on top.
+//
+// Naming follows SillyTavern's convention: a numeric suffix marks a variant of
+// the same motion (joy / joy2), and resolveMotion() picks among them so she
+// doesn't repeat the identical loop every time.
+const MOTION_DIR = './motions/';
+// CURATED by measured leg travel, because these are Mixamo clips retargeted to
+// a different rig: the more the legs move, the more the feet visibly slide
+// (proper fixing needs foot-IK locking, which we don't have). Every clip here
+// is under ~16° mean leg travel; the worst offenders were dropped outright —
+// joy2 (49°), realization (35°), confusion (32°), excitement (29°), anger (23°).
+// Variants were chosen per emotion on stillness, not by name. Rank the library
+// yourself with tools/bvh_to_vrma.py + the leg-travel measure before adding any.
+// ORIGINAL, synthesised by tools/make_idle_vrma.py — no third-party motion
+// data, loop drift exactly 0. These are the only clips that can legally ship.
+const CLEAN_MOTIONS = ['idle_calm', 'idle_alert'];
+// Authored by ds4u via text-to-vrma's spec prompt, converted with
+// tools/spec_to_vrma.py. Licence-clean like the generated idles, but not yet
+// promoted into CLEAN_MOTIONS or IDLE_MOTIONS — they stay ▶-auditionable.
+//
+// The generated wave was dropped after review: anatomically legal but visibly
+// robotic. Linearly interpolating Euler keyframes gives every joint a constant
+// angular velocity, so the arm starts, holds and stops at the same speed — no
+// ease, no overlap, no follow-through. The prompt asks the model for those
+// qualities in prose, but they have to be in the KEY SPACING, and an LLM
+// emitting sparse keys at round timestamps does not produce them. Fixing this
+// needs easing between keys and joint-level phase offsets, not a better prompt.
+const GENERATED_MOTIONS = ['idle_breath', 'idle_shift', 'nod_listen', 'think_pose'];
+const MOTION_FILES = FULL_ASSETS ? [
+  ...CLEAN_MOTIONS, ...GENERATED_MOTIONS,
+  // Borrowed (Mixamo via the SillyTavern pack) — local use only. Fetch and
+  // convert them yourself with tools/bvh_to_vrma.py; see SETUP.md.
+  'neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4',
+  'joy', 'amusement', 'annoyance', 'sadness', 'surprise2', 'confusion2',
+  'curiosity3', 'relief', 'love2', 'pride', 'gratitude', 'optimism',
+  'anger2', 'excitement2',
+] : CLEAN_MOTIONS;
+// neutral2 was dropped from the idle rotation (15° leg travel — it drifts).
+const IDLE_MOTIONS = FULL_ASSETS
+  ? ['neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4']
+  : CLEAN_MOTIONS;
+
+// Mei's emotion vocabulary -> motion base name (variants resolved at play time).
+// Values are exact clip names (not base names) because the curated variant is
+// often not the unnumbered one — surprise2 slides far less than surprise, etc.
+// With the clean pack there are only two clips, so emotion resolves to energy:
+// anything animated gets the faster idle, anything settled gets the calm one.
+// Coarse, but it still reads as responsive, and the procedural gesture/gaze
+// layers (which are ours) carry most of the expressiveness anyway.
+const CLEAN_EMOTION_MOTION = Object.fromEntries([
+  ...['excited','happy','joyful','amused','angry','frustrated','surprised',
+      'shocked','curious','optimistic'].map(e => [e, 'idle_alert']),
+  ...['sad','sorrow','tired','sleepy','relaxed','calm','content','warm',
+      'smug','grateful','thinking','focused','determined'].map(e => [e, 'idle_calm']),
+]);
+const EMOTION_MOTION = !FULL_ASSETS ? CLEAN_EMOTION_MOTION : {
+  excited: 'excitement2', happy: 'joy', joyful: 'joy', amused: 'amusement',
+  angry: 'anger2', frustrated: 'annoyance',
+  sad: 'sadness', sorrow: 'sadness', tired: 'sadness',
+  surprised: 'surprise2', shocked: 'surprise2',
+  thinking: 'confusion2', focused: 'confusion2', determined: 'confusion2',
+  curious: 'curiosity3',
+  relaxed: 'relief', calm: 'relief', content: 'relief',
+  warm: 'love2', smug: 'pride',
+  grateful: 'gratitude', optimistic: 'optimism',
+  sleepy: 'neutral_idle2',
+};
+
+const MOTION_FADE = 0.6;          // crossfade between motions
+const EMOTION_MOTION_HOLD = 12;   // seconds before drifting back to idle
+const IDLE_ROTATE_MIN = 25, IDLE_ROTATE_MAX = 55;
+
+let motionAction = null;      // the looping base action
+let motionName = null;
+let emotionHold = 0;
+let idleRotateTimer = 0;
+let nextIdleRotate = IDLE_ROTATE_MIN + Math.random() * (IDLE_ROTATE_MAX - IDLE_ROTATE_MIN);
+
+/** Resolve a base name to a loaded variant: 'joy' -> joy | joy2 | joy3. */
+function resolveMotion(base) {
+  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\d*$`);
+  const variants = MOTION_FILES.filter(n => re.test(n) && vrmaClips[n]);
+  if (!variants.length) return vrmaClips[base] ? base : null;
+  return variants[Math.floor(Math.random() * variants.length)];
+}
+
+/** Crossfade the looping base layer to another motion. */
+function playMotion(base, { hold = 0 } = {}) {
+  if (!currentMixer) return;
+  const name = resolveMotion(base);
+  if (!name || !vrmaClips[name] || name === motionName) return;
+
+  const next = currentMixer.clipAction(vrmaClips[name]);
+  next.reset();
+  next.setLoop(THREE.LoopRepeat, Infinity);
+  next.clampWhenFinished = false;
+  next.enabled = true;
+  next.setEffectiveWeight(1);
+
+  if (motionAction && motionAction !== next) {
+    next.crossFadeFrom(motionAction, MOTION_FADE, true);
+  } else {
+    next.fadeIn(MOTION_FADE);
+  }
+  next.play();
+
+  motionAction = next;
+  motionName = name;
+  emotionHold = hold;
+  addTerminalLine(`motion → ${name}`, 'term-meta');
+}
+
+function playIdleMotion() {
+  const pick = IDLE_MOTIONS.filter(n => vrmaClips[n] && n !== motionName);
+  if (!pick.length) return;
+  playMotion(pick[Math.floor(Math.random() * pick.length)]);
+}
+
+function updateMotion(dt) {
+  if (!settingsState.motionIdle) return;
+  if (emotionHold > 0) {
+    emotionHold -= dt;
+    if (emotionHold <= 0) playIdleMotion();
+    return;
+  }
+  // Rotate between idle variants so a single loop never runs forever.
+  idleRotateTimer += dt;
+  if (idleRotateTimer >= nextIdleRotate) {
+    idleRotateTimer = 0;
+    nextIdleRotate = IDLE_ROTATE_MIN + Math.random() * (IDLE_ROTATE_MAX - IDLE_ROTATE_MIN);
+    playIdleMotion();
+  }
+}
+
+async function loadMotions() {
+  let ok = 0;
+  for (const name of MOTION_FILES) {
+    try {
+      await loadVRMA(name, `${MOTION_DIR}${encodeURIComponent(name)}.vrma`);
+      ok++;
+    } catch (e) {
+      console.warn(`motion failed: ${name}`, e);
+    }
+  }
+  setStatus(`Loaded ${ok}/${MOTION_FILES.length} motions`);
+  return ok;
+}
+
+// ── Static Pose Override ───────────────────────────
+// Completes the machinery already present in applyStandingPose(): a pose file
+// is slerped over the standing pose and fades out as poseOverrideTimer decays.
+const POSE_DIR = './poses/';
+// AShape / DoublePeace came from OWNverse tooling — provenance unestablished,
+// so they are not in the public build. Drop your own pose JSON into ./poses/
+// and add its name here; the format is documented in ASSETS.md.
+const POSE_FILES = FULL_ASSETS ? ['AShape', 'DoublePeace'] : [];
+const POSE_HOLD_SECONDS = 4.0;
+const poseCache = {};
+
+async function playPose(name) {
+  if (!currentVrm?.humanoid) return;
+  if (poseCache[name] === undefined) {
+    poseCache[name] = await loadPose(`${POSE_DIR}${encodeURIComponent(name)}.json`);
+  }
+  const data = poseCache[name];
+  if (!data) { addTerminalLine(`pose failed: ${name}`, 'term-error'); return; }
+
+  // loadPose() already returns THREE.Quaternion in renderer space, with the
+  // vrmVersion flip applied. Do NOT re-read `.rotation` or re-flip here —
+  // doing so silently yielded an empty pose and broke AShape/DoublePeace.
+  poseOverrides = data;
+  poseOverrideTimer = POSE_HOLD_SECONDS;
+}
+
+// ── Gesture / Pose Buttons ─────────────────────────
+function buildControls() {
+  const el = document.getElementById('controls');
+  if (!el || el.dataset.built) return;
+  el.dataset.built = '1';
+
+  const mk = (label, onClick, title) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (title) b.title = title;
+    b.onclick = onClick;
+    el.appendChild(b);
+  };
+
+  for (const g of ['wave', 'clap', 'angry', 'sad', 'surprised', 'thinking', 'relax', 'jump']) {
+    const vrmaName = GESTURE_MAP[g];
+    if (!vrmaName) continue;
+    mk(g, () => playVRMA(vrmaName), `Play ${vrmaName}.vrma`);
+  }
+  for (const p of POSE_FILES) {
+    mk(p, () => playPose(p), `Hold pose ${p}`);
+  }
+
+  // Base postures — these persist (unlike the timed pose holds above), so
+  // they're the ones to click when judging how an idle stance actually reads.
+  const sep = document.createElement('div');
+  sep.style.cssText = 'flex-basis:100%;height:0';
+  el.appendChild(sep);
+  // A posture is only visible in posture mode — in motion mode the mixer owns
+  // the bones, so clicking one used to do nothing at all. Switch modes first,
+  // which also makes this the one-click way to A/B static vs motion idle.
+  for (const name of Object.keys(POSTURE_SOURCES)) {
+    mk(`◆${name}`, () => {
+      if (settingsState.motionIdle) {
+        settingsState.motionIdle = false;
+        applySettings();
+      }
+      setPosture(name);
+    }, `Switch to static posture mode and settle into ${name}`);
+  }
+  mk('↻stance', () => rollStance(), 'Re-roll the subtle stance variation now');
+
+  // Looping motion clips — the idle base layer. Click to audition one.
+  const sep2 = document.createElement('div');
+  sep2.style.cssText = 'flex-basis:100%;height:0';
+  el.appendChild(sep2);
+  for (const m of MOTION_FILES) {
+    mk(`▶${m}`, () => playMotion(m, { hold: EMOTION_MOTION_HOLD }), `Loop motion ${m}`);
+  }
+}
+
+// ── Debug Overlay ──────────────────────────────────
+let fps = 0, fpsAccum = 0, fpsFrames = 0;
+
+function updateDebugOverlay(dt) {
+  fpsAccum += dt; fpsFrames++;
+  if (fpsAccum >= 0.5) { fps = fpsFrames / fpsAccum; fpsAccum = 0; fpsFrames = 0; }
+  if (!settingsState.debug) return;
+  const el = document.getElementById('debug-overlay');
+  if (!el) return;
+  el.textContent = [
+    `fps        ${fps.toFixed(0)}`,
+    `vrm        ${currentVrm ? 'loaded' : '—'}`,
+    `vrma       ${Object.keys(vrmaClips).length} clips`,
+    `livekit    ${lkConnected ? 'connected' : 'idle'}`,
+    `gesture    ${gestureActive ? 'active' : '—'}${fadingBack ? ' (fading)' : ''}`,
+    `pose hold  ${poseOverrideTimer > 0 ? poseOverrideTimer.toFixed(1) + 's' : '—'}`,
+    `idle mode  ${settingsState.motionIdle ? 'motion' : 'posture'}`,
+    `motion     ${motionName || '—'}${emotionHold > 0 ? ` (hold ${emotionHold.toFixed(0)}s)` : ''}`,
+    `next idle  ${settingsState.motionIdle ? Math.max(0, nextIdleRotate - idleRotateTimer).toFixed(0) + 's' : '—'}`,
+    `posture    ${postureCur}${posturePrev ? ` ←${posturePrev} ${(postureBlend*100).toFixed(0)}%` : ''}`,
+    `stance     re-roll in ${Math.max(0, nextStanceChange - stanceTimer).toFixed(0)}s` +
+      `${stanceBlend < 1 ? ` (blending ${(stanceBlend*100).toFixed(0)}%)` : ''}`,
+    `emotion    ${currentEmotion || '—'}`,
+    `autogest   ${autoGesturesEnabled ? 'on' : 'off'}`,
+  ].join('\n');
+}
+
+// ── Extension API ───────────────────────────────────
+// The seam between the PORTABLE CORE (this file) and host-specific add-ons.
+//
+// Everything above is generic: it speaks the LiveKit data-channel protocol and
+// assumes nothing about which agent is on the other end. Anything that assumes
+// *Mei specifically* — her Matrix rooms, her Hermes session model, one-off
+// experiments — belongs in an extension file that only the private build
+// loads, so the published artifact never carries it.
+//
+// Extensions are plain scripts loaded from AVATAR_CONFIG.extensions. They get
+// this object and nothing else; keep the surface small so the core stays free
+// to change underneath them.
+const AvatarAPI = {
+  /** Send text to the agent exactly as the terminal input does. */
+  sendText: (text) => sendTerminalText(text),
+  /** Write a line into the terminal panel. cls: term-user|term-meta|term-error|… */
+  log: (text, cls = 'term-meta') => { addTerminalLine(text, cls); showTerminal(); },
+  /** Add a button to the controls panel. Returns the element. */
+  addButton(label, onClick, title = '') {
+    const el = document.getElementById('controls');
+    if (!el) return null;
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.title = title;
+    b.onclick = onClick;
+    el.appendChild(b);
+    return b;
+  },
+  /** Subscribe to a data-channel event type, e.g. 'agent:speaking-start'. */
+  on(type, handler) {
+    (extensionHandlers[type] ||= []).push(handler);
+  },
+  isConnected: () => lkConnected,
+  get settings() { return settingsState; },
+};
+const extensionHandlers = {};
+
+function dispatchToExtensions(msg) {
+  const hs = extensionHandlers[msg?.type];
+  if (!hs) return;
+  for (const h of hs) {
+    try { h(msg.payload ?? {}, msg); }
+    catch (e) { console.warn('extension handler failed:', msg.type, e); }
+  }
+}
+
+async function loadExtensions() {
+  const src = settingsState.extensions || (window.AVATAR_CONFIG || {}).extensions;
+  if (!src) return;                     // public build: nothing is even fetched
+  try {
+    window.AvatarAPI = AvatarAPI;
+    const mod = await import(src);
+    if (typeof mod.init === 'function') await mod.init(AvatarAPI);
+    console.log('extensions loaded:', src);
+  } catch (e) {
+    // An extension must never take the avatar down with it.
+    console.warn('extension load failed:', src, e);
+    addTerminalLine(`extension failed: ${e.message}`, 'term-error');
+  }
+}
+
+// ── Render Loop ─────────────────────────────────────
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+
+  if (currentMixer && gestureActive && !fadingBack) {
+    currentMixer.update(dt);
+  } else if (fadingBack) {
+    if (currentMixer) currentMixer.update(dt);
+    fadeBackWeight += dt / FADE_BACK_DURATION;
+    if (fadeBackWeight >= 1.0) {
+      fadingBack = false;
+      gestureActive = false;
+      if (currentAction) { currentAction.stop(); currentAction = null; }
+    } else {
+      const h = currentVrm?.humanoid;
+      if (h && postures[postureCur]) {
+        const vrmaPoses = {};
+        for (const boneName of Object.keys(postures[postureCur])) {
+          const node = h.getNormalizedBoneNode(boneName);
+          if (node) vrmaPoses[boneName] = node.quaternion.clone();
+        }
+        applyStandingPose();
+        const vrmaWeight = 1.0 - fadeBackWeight;
+        for (const [boneName, vrmaQuat] of Object.entries(vrmaPoses)) {
+          const node = h.getNormalizedBoneNode(boneName);
+          if (node) node.quaternion.slerp(vrmaQuat, vrmaWeight);
+        }
+      }
+    }
+  }
+
+  // Motion mode keeps the looping base action running at all times, so the
+  // mixer must tick even when no gesture is playing. Pose mode only ticks it
+  // during gestures (a mixer with no active action resets bones to T-pose).
+  if (settingsState.motionIdle && !gestureActive && !fadingBack && currentMixer) {
+    currentMixer.update(dt);
+    updateMotion(dt);
+  }
+
+  // Everything from here to endProceduralFrame() composes offsets onto bones
+  // the mixer may or may not have authored — see the guard's comment.
+  beginProceduralFrame();
+  if (!gestureActive) {
+    if (!settingsState.motionIdle) updatePostures(dt);
+    idleUpdate(dt);
+    updateAutoGestures(dt);
+  }
+  updateExpressions(dt);
+  updateLipSync();
+  endProceduralFrame();
+  updateGroundShadow();
+  updateDebugOverlay(dt);
+  if (currentVrm) currentVrm.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ── Resize ──────────────────────────────────────────
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ── Boot ────────────────────────────────────────────
+async function boot() {
+  applySettings();
+  buildControls();
+  await loadVRM(VRM_URL);
+  await loadAllVRMA();
+  await loadPostures();
+  rollStance();
+
+  // Motions are the idle base layer but are ~5MB total, so a failure here
+  // must not block startup — fall back to the posture system instead.
+  const motionCount = await loadMotions();
+  if (motionCount > 0) {
+    if (settingsState.motionIdle) playIdleMotion();
+  } else if (settingsState.motionIdle) {
+    console.warn('No motions loaded — falling back to posture idle');
+    addTerminalLine('no motions loaded, using posture idle', 'term-error');
+    settingsState.motionIdle = false;
+    applySettings();
+  }
+
+  await loadExtensions();   // private build only; a failure here is non-fatal
+  setStatus('Ready - click Connect');
+  animate();
+}
+
+// boot() MUST stay wrapped: without a catch, any rejected await inside leaves
+// the page on "Loading..." forever with nothing in the console. That exact
+// failure cost a full debugging session once already.
+boot().catch(err => {
+  console.error('boot failed:', err);
+  setStatus('Boot failed: ' + (err?.message || err));
+  addTerminalLine('boot failed: ' + (err?.message || err), 'term-error');
+  settingsState.terminal = true;
+  applySettings();
+});
+</script>
+</body>
+</html>
