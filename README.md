@@ -32,8 +32,8 @@ that turn a text agent into something you can speak with and watch.
  │  • lip-sync + expression ◀┼──audio─┼── your agent publishes speech│
  │  • data-channel events ◀──┼────────┼── presence / transcript      │
  └───────────────────────────┘        └───────────────┬──────────────┘
-                                                       │
-                             ┌─────────────────────────┴───────────┐
+                                                      │
+                             ┌────────────────────────┴─────────────┐
                              │  Your agent (the brain — you supply) │
                              │   STT ─▶ LLM ─▶ TTS                  │
                              │   TTS ─▶ Kokoro :8880 (this repo)    │
