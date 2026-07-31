@@ -2,7 +2,7 @@
 set -e
 
 echo "╔══════════════════════════════════════════════╗"
-echo "║  Hermes Effigy — Docker Server      ║"
+echo "║  Hermes Effigy - Docker Server      ║"
 echo "╚══════════════════════════════════════════════╝"
 echo ""
 
@@ -40,11 +40,11 @@ if [ -n "$VRM_FILE" ]; then
             /app/renderer/index.html
         echo "Renderer: using VRM file '${VRM_FILE}'"
     else
-        echo "⚠ Renderer: could not find 'const VRM_URL' in index.html —" \
+        echo "⚠ Renderer: could not find 'const VRM_URL' in index.html -" \
              "VRM_FILE='${VRM_FILE}' not applied"
     fi
     if [ ! -f "/app/renderer/${VRM_FILE}" ]; then
-        echo "⚠ VRM file '/app/renderer/${VRM_FILE}' is not present — the avatar" \
+        echo "⚠ VRM file '/app/renderer/${VRM_FILE}' is not present - the avatar" \
              "will fail to load. Bake it into docker/renderer/ or mount it at" \
              "/app/renderer/${VRM_FILE}."
     fi
@@ -56,7 +56,7 @@ livekit-server --config /app/livekit.yaml &
 LIVEKIT_PID=$!
 
 # Wait for LiveKit to be ready. It answers a plain GET with 406 (it wants a
-# WebSocket upgrade), so "any HTTP response" — not "200" — means it's up.
+# WebSocket upgrade), so "any HTTP response" - not "200" - means it's up.
 sleep 2
 LK_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 \
     "http://localhost:${LIVEKIT_PORT:-7880}/" 2>/dev/null || echo 000)
@@ -95,10 +95,10 @@ echo "╚═══════════════════════�
 
 # ── Supervise ────────────────────────────────────────────────
 # If EITHER service exits, stop the container so the orchestrator's restart
-# policy (restart: unless-stopped) brings the whole stage back cleanly —
+# policy (restart: unless-stopped) brings the whole stage back cleanly -
 # instead of lingering "up" with one dead half.
 wait -n
-echo "⚠ A service exited (livekit=${LIVEKIT_PID} avatar=${AVATAR_PID}) —" \
+echo "⚠ A service exited (livekit=${LIVEKIT_PID} avatar=${AVATAR_PID}) -" \
      "shutting the container down so it can restart."
 kill "$LIVEKIT_PID" "$AVATAR_PID" 2>/dev/null || true
 exit 1

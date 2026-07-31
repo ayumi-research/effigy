@@ -2,7 +2,7 @@
 """Extract a single frame from a .vrma clip as a static pose JSON.
 
 A .vrma is glTF-binary carrying a `VRMC_vrm_animation` extension: humanoid
-bone rotations sampled over time, in VRM *normalized* humanoid space — the
+bone rotations sampled over time, in VRM *normalized* humanoid space - the
 same space as `vrm.humanoid.getNormalizedBoneNode(name).quaternion` in
 three-vrm. So a single frame lifted out of a clip is directly usable as a
 static pose, which is a cheap way to build an idle-posture library without
@@ -11,7 +11,7 @@ authoring anything by hand.
     ./vrma_to_pose.py Relax.vrma --time 2.0 --name "Relax hold" -o poses/RelaxHold.json
     ./vrma_to_pose.py --survey vrma/          # list clips, durations, loopability
 
-⚠ COORDINATE SPACE — the rule, and why.
+⚠ COORDINATE SPACE - the rule, and why.
 
 VRM 0.x models face -Z; VRM 1.0 models face +Z. Converting a rotation between
 the conventions negates X and Z. three-vrm-animation does exactly this when it
@@ -21,7 +21,7 @@ maps a VRMA onto a model, in createVRMAnimationClip():
 
 (even indices of a quaternion stream are x and z). It fires only when the
 TARGET model is VRM 0.x. Both models here (mei.vrm, sample_chan.vrm) are
-VRM 1.0, so no negation happens during VRMA playback — meaning frames lifted
+VRM 1.0, so no negation happens during VRMA playback - meaning frames lifted
 out of a clip are already in the model's space and must NOT be flipped.
 
 The hand-authored poses (Standing/AShape/DoublePeace) declare "vrmVersion":
@@ -34,7 +34,7 @@ as an explicit belt-and-braces marker. The renderer keys on vrmVersion and
 treats `space` as an override.
 
 ⚠ If you ever point this at a VRM 0.x model, the extracted frames WILL need
-the flip — the rule depends on the target model, not on the clip.
+the flip - the rule depends on the target model, not on the clip.
 """
 import argparse
 import array
@@ -78,7 +78,7 @@ def bone_rotation_tracks(gltf, buf):
     ext = gltf.get("extensions", {}).get("VRMC_vrm_animation", {})
     human_bones = ext.get("humanoid", {}).get("humanBones", {})
     if not human_bones:
-        raise ValueError("no VRMC_vrm_animation.humanoid.humanBones — not a VRMA?")
+        raise ValueError("no VRMC_vrm_animation.humanoid.humanBones - not a VRMA?")
     node_to_bone = {spec["node"]: name for name, spec in human_bones.items()}
 
     anim = gltf["animations"][0]
@@ -168,7 +168,7 @@ def main():
         "name": args.name or Path(args.vrma).stem,
         "code": f"vrma:{Path(args.vrma).name}@{t:.2f}s",
         "vrmVersion": "1",
-        # Tells the renderer these are already in its own space — do NOT flip.
+        # Tells the renderer these are already in its own space - do NOT flip.
         "space": "vrm-normalized",
         "data": data,
     }

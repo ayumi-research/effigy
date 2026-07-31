@@ -2,7 +2,7 @@
 """Convert a VRM-rigged .bvh clip into a .vrma (VRM Animation) file.
 
 Why: `~/effigy/docker/renderer/animations/VRM-Assets-Pack-For-Silly-Tavern-main/`
-ships 112 BVH animations already retargeted to a VRM rig — their BVH joints are
+ships 112 BVH animations already retargeted to a VRM rig - their BVH joints are
 literally the VRM humanoid bone names (hips, spine, chest, upperChest, neck,
 head, leftUpperArm, ...). They cover the GoEmotions taxonomy (joy, anger,
 curiosity, ...) with 2-3 variants each, and unlike the shipped .vrma files they
@@ -13,7 +13,7 @@ the cheapest way to unlock all of them.
     ./bvh_to_vrma.py --batch animation/ --out vrma/ --only joy,anger,curiosity
     ./bvh_to_vrma.py --verify action_greeting.bvh greeting.vrma
 
-ROTATION ORDER — resolved, do not re-litigate.
+ROTATION ORDER - resolved, do not re-litigate.
 BVH declares per-joint channel order (here "Yrotation Xrotation Zrotation").
 The default "as-listed" mode matches three.js BVHLoader exactly, which is the
 convention that matters because three.js is what plays the result. From
@@ -23,12 +23,12 @@ examples/jsm/loaders/BVHLoader.js, readFrameData():
         quat.setFromAxisAngle( vy, deg * Math.PI / 180 );
         keyframe.rotation.multiply( quat );      // compose in channel order
 
-i.e. q = c0 * c1 * c2 over the channels as declared — "as-listed".
+i.e. q = c0 * c1 * c2 over the channels as declared - "as-listed".
 
 `--verify` compares a conversion against a known-good .vrma, but note there is
 NO valid pair in this asset pack: the shipped .vrma files come from the
 nitral-fork set, not from these BVH clips (action_greeting.bvh is 164 frames /
-5.47s while greeting.vrma is 437 frames / 7.27s — different motions). Matching
+5.47s while greeting.vrma is 437 frames / 7.27s - different motions). Matching
 durations elsewhere are coincidences. Keep --verify for when a real pair
 exists; don't read meaning into it here.
 
@@ -83,7 +83,7 @@ def parse_bvh(path):
                 root = j
             stack.append(j)
             i += 2
-        elif tok == "End":           # End Site — no channels, ignore
+        elif tok == "End":           # End Site - no channels, ignore
             depth = 0
             while i < len(tokens):
                 if tokens[i] == "{":
@@ -179,7 +179,7 @@ def _pad4(b, fill=b"\x00"):
     the BIN chunk with zeros. Padding JSON with nulls instead produces a file
     whose declared chunk length includes bytes json.loads() chokes on
     ("Extra data: line 1 column ..."), and it only bites when the JSON length
-    isn't already 4-aligned — so most files load and a few mysteriously don't.
+    isn't already 4-aligned - so most files load and a few mysteriously don't.
     """
     return b + fill * ((4 - len(b) % 4) % 4)
 

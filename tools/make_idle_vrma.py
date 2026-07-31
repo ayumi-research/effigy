@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate ORIGINAL idle animations and poses — no third-party motion data.
+"""Generate ORIGINAL idle animations and poses - no third-party motion data.
 
 Why this exists: the SillyTavern asset pack's animations are Mixamo-derived,
 and Adobe prohibits "any type of free distribution of character or animation
@@ -13,7 +13,7 @@ and a mathematically-defined A-pose, so it is ours to license freely.
     ./make_idle_vrma.py all       --out-dir build/original
 
 LOOPING: every component completes an INTEGER number of cycles across the clip,
-so the last frame equals the first by construction — no blending, no drift.
+so the last frame equals the first by construction - no blending, no drift.
 That's the one thing the borrowed clips mostly failed at (only greeting2 of 20
 looped cleanly).
 
@@ -22,7 +22,7 @@ three-vrm writes to getNormalizedBoneNode().quaternion. Poses are emitted with
 "vrmVersion": "1" so the renderer does NOT apply the 0.x X/Z flip.
 
 The A-pose convention (arms rotate about Z, negative left / positive right) was
-read off the existing reference poses — it's a property of the VRM rig, not
+read off the existing reference poses - it's a property of the VRM rig, not
 authored content.
 """
 import argparse
@@ -68,7 +68,7 @@ def deg(d):
 # ── the base standing pose ───────────────────────────────────────────────
 # Identity is a T-pose in VRM normalized space. Arms come down by rotating
 # about Z (negative left, positive right). A deliberate left/right asymmetry
-# keeps it from reading as a mannequin — perfectly mirrored stances look dead.
+# keeps it from reading as a mannequin - perfectly mirrored stances look dead.
 
 def base_pose():
     return {
@@ -157,7 +157,7 @@ def build_frames(flavour, duration, fps):
 
 def write_vrma(times, tracks, name):
     # three-vrm's VRMAnimationLoaderPlugin dereferences the hips node without
-    # checking for it — it decomposes that node's world matrix to derive
+    # checking for it - it decomposes that node's world matrix to derive
     # restHipsPosition. A clip whose humanBones map omits `hips` therefore
     # throws "Cannot read properties of undefined (reading 'decompose')" and
     # never loads at all, so the motion silently does nothing. hips is a
@@ -210,7 +210,7 @@ def write_vrma(times, tracks, name):
         "accessors": accessors,
     }
 
-    # JSON chunk pads with SPACES, BIN with zeros — see bvh_to_vrma.py.
+    # JSON chunk pads with SPACES, BIN with zeros - see bvh_to_vrma.py.
     j = json.dumps(gltf, separators=(",", ":")).encode()
     j += b"\x20" * ((4 - len(j) % 4) % 4)
     b = bytes(blob)
@@ -230,7 +230,7 @@ def write_pose(path, name="Standing (original)"):
         "code": "generated:make_idle_vrma.py",
         "vrmVersion": "1",
         "space": "vrm-normalized",
-        "license": "original work — synthesised, no third-party motion data",
+        "license": "original work - synthesised, no third-party motion data",
         "data": data,
     }
     Path(path).parent.mkdir(parents=True, exist_ok=True)

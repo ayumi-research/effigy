@@ -16,7 +16,7 @@
 
 ## 1. Purpose
 
-A minimal, transport-agnostic protocol that lets an AI Core communicate its **presence** — what it's doing, how it's feeling, where its attention is — to one or more renderer clients in real time.
+A minimal, transport-agnostic protocol that lets an AI Core communicate its **presence** - what it's doing, how it's feeling, where its attention is - to one or more renderer clients in real time.
 
 The AI Core never specifies animations, bone transforms, or direct visual commands. It publishes **intent**. The renderer interprets that intent into animation. This separation lets any compliant renderer (Godot, web, mobile, future engines) connect to any compliant AI core.
 
@@ -49,7 +49,7 @@ AI Core ──text──> Tagger ──presence_update──> WebSocket Server �
                     └──TTS tags──> TTS Engine ──audio file──> Renderer (HTTP fetch)
 ```
 
-The Tagger is the primary publisher. The AI Core itself never connects to the WebSocket directly — the Tagger acts as the bridge, reading AI Core output and emitting presence messages.
+The Tagger is the primary publisher. The AI Core itself never connects to the WebSocket directly - the Tagger acts as the bridge, reading AI Core output and emitting presence messages.
 
 ### 3.3 Connection Lifecycle
 
@@ -181,7 +181,7 @@ Where the AI's attention is directed:
 
 #### `pose_hints` (optional)
 
-Abstract suggestions for body posture. All values are suggestions — the renderer MAY ignore them.
+Abstract suggestions for body posture. All values are suggestions - the renderer MAY ignore them.
 
 | Field | Type | Range | Description |
 |-------|------|-------|-------------|
@@ -200,7 +200,7 @@ If `pose_hints` is omitted entirely, the renderer maintains its current pose and
 |-------|------|-------------|
 | `audio_url` | string | HTTP URL where the renderer can fetch the audio file |
 | `audio_duration_ms` | integer | Duration of the audio in milliseconds |
-| `visemes` | boolean | Whether viseme data is included (default: false — renderer does its own lip-sync) |
+| `visemes` | boolean | Whether viseme data is included (default: false - renderer does its own lip-sync) |
 | `viseme_data` | array | Optional: pre-computed viseme timestamps. If absent, renderer analyzes audio waveform. |
 | `transcript` | string | The text being spoken (for subtitle display or fallback) |
 | `sentence_index` | integer | For long responses split into sentences, which sentence this is (0-indexed) |
@@ -302,9 +302,9 @@ Published by sensing systems (e.g., RuView WiFi sensing, camera-based presence d
 |-------|------|----------|-------------|
 | `user_present` | boolean | yes | Is a user detected in the room? |
 | `user_count` | integer | no | Number of people detected |
-| `user_direction` | string | no | `"left"`, `"center"`, `"right"`, `"away"` — rough direction from screen/avatar |
+| `user_direction` | string | no | `"left"`, `"center"`, `"right"`, `"away"` - rough direction from screen/avatar |
 | `user_distance` | float | no | Approximate distance in meters (if available) |
-| `room_ambient` | string | no | `"quiet"`, `"normal"`, `"loud"` — ambient noise level |
+| `room_ambient` | string | no | `"quiet"`, `"normal"`, `"loud"` - ambient noise level |
 
 The renderer uses this to:
 - Turn the avatar's head toward the user when `user_present` is true
@@ -336,7 +336,7 @@ Cross-source ordering is by `timestamp`. If timestamps are equal, order is undef
 ### 5.2 Backpressure
 
 If a renderer is slow and messages pile up:
-- `presence_update` messages: keep only the latest. Drop older updates. This is safe because presence is continuous state — only the current state matters.
+- `presence_update` messages: keep only the latest. Drop older updates. This is safe because presence is continuous state - only the current state matters.
 - `gesture` messages: queue up to 3, then drop oldest. Gestures are discrete events and shouldn't be lost entirely, but shouldn't pile up either.
 - `interrupt` messages: always deliver immediately, bypass any queue.
 - `environment` messages: keep only the latest.
@@ -345,7 +345,7 @@ If a renderer is slow and messages pile up:
 
 - Within a single source: messages are delivered in `seq` order. If seq 42 arrives after seq 43, the renderer should apply seq 43's state and ignore the stale seq 42 message.
 - Across sources: best-effort by timestamp. No hard guarantee.
-- `interrupt` always wins — if an interrupt arrives, any queued `speech_metadata` or `presence_update` with `activity: "speaking"` should be discarded.
+- `interrupt` always wins - if an interrupt arrives, any queued `speech_metadata` or `presence_update` with `activity: "speaking"` should be discarded.
 
 ---
 
@@ -403,8 +403,8 @@ The tagger is the bridge between the AI Core and the Presence API. It has two ou
 ### 7.1 Input
 
 The tagger receives:
-1. **AI Core text output** — the raw text the AI generated
-2. **AI Core state signals** — whether the AI is thinking, done thinking, idle, etc. These come from the Hermes plugin (Block 3).
+1. **AI Core text output** - the raw text the AI generated
+2. **AI Core state signals** - whether the AI is thinking, done thinking, idle, etc. These come from the Hermes plugin (Block 3).
 
 ### 7.2 Output A: Presence API
 
@@ -438,7 +438,7 @@ The same emotion classification is mapped to your TTS engine paraling tags, inje
 **Rules:**
 - Tags are inserted at natural sentence boundaries or emotional peaks
 - Maximum 1-2 tags per sentence
-- Tags never replace words — they're prefixed/injected
+- Tags never replace words - they're prefixed/injected
 - No emojis. Ever. The tagger must strip emojis from the text before TTS.
 - The tagger must not alter the meaning of the text
 
@@ -557,7 +557,7 @@ Clients SHOULD send a `client_hello` message on connect (before receiving `state
 }
 ```
 
-The server uses `capabilities` to optionally filter messages (e.g., don't send `environment` to a client that doesn't support it). In v1, this filtering is optional — renderers should ignore unknown message types anyway.
+The server uses `capabilities` to optionally filter messages (e.g., don't send `environment` to a client that doesn't support it). In v1, this filtering is optional - renderers should ignore unknown message types anyway.
 
 ### 9.4 Multiple AI Cores (Future)
 

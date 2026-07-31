@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two sets of .vrma clips — are they the same animation?
+"""Compare two sets of .vrma clips - are they the same animation?
 
 Written to answer a licensing question, not a curiosity one: nine of the
 gesture clips that reached us through a repository with no licence carry the
@@ -10,12 +10,12 @@ becomes redistributable under VRoid's terms with a credit line.
 "Identical" is checked at three levels, because a re-export can change the
 bytes without changing the animation:
 
-  1. SHA-256        — same file
-  2. structure      — same bones, key count, duration
-  3. motion         — same rotations, within a tolerance
+  1. SHA-256        - same file
+  2. structure      - same bones, key count, duration
+  3. motion         - same rotations, within a tolerance
 
 Level 3 is the one that matters. A file that fails 1 and 2 but passes 3 is the
-same animation repackaged, which is still evidence of common origin — but only
+same animation repackaged, which is still evidence of common origin - but only
 the official download is safe to ship, whatever the comparison says.
 
     ./compare_vrma.py OFFICIAL_DIR SUSPECT_DIR
@@ -130,7 +130,7 @@ def main():
     print(f"suspect : {len(suspect)} clips in {sus_dir}")
     print(f"shared filenames: {len(shared)}\n")
     if not shared:
-        print("No filenames in common — compare by hand.")
+        print("No filenames in common - compare by hand.")
         return 1
 
     print(f"{'clip':22} {'bytes':>7} {'struct':>7} {'max °':>8}  verdict")
@@ -154,7 +154,7 @@ def main():
         elif delta <= a.tolerance:
             v = "same motion"
         elif delta <= 5:
-            v = f"close — check by eye ({delta:.1f}°)"
+            v = f"close - check by eye ({delta:.1f}°)"
         else:
             v = "DIFFERENT"
         verdicts[name] = v
@@ -166,7 +166,7 @@ def main():
     print(f"\n{ok}/{len(shared)} match.")
     if ok == len(shared):
         print("Every shared clip is the same animation as the official pack.")
-    print("\nShip the OFFICIAL files regardless — provenance you can point at is\n"
+    print("\nShip the OFFICIAL files regardless - provenance you can point at is\n"
           "the whole point. Credit: \"Character animation credits to pixiv Inc.'s\n"
           "VRoid Project\".")
     return 0

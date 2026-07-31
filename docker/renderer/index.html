@@ -7,11 +7,11 @@
 <style>
 /* ── ayumi.town palette ──────────────────────────────
    Pulled from https://ayumi.town/styles.css so the avatar surface reads as
-   part of the same product. Environment + UI chrome only — the three-point
+   part of the same product. Environment + UI chrome only - the three-point
    lighting on the character is deliberately NOT repalettized, because those
    warm key / cool fill / warm rim values are tuned to her skin and hair. */
 :root {
-  /* Theme 2 — ayumi.town, green accent (default).
+  /* Theme 2 - ayumi.town, green accent (default).
      Background is deliberately a touch lighter than the site's #0d0e10:
      a full-black void behind a lit character reads as a cut-out. */
   --bg:        #15161a;
@@ -30,7 +30,7 @@
   --red:       #ef4444;
 }
 
-/* Theme 1 — the original purple/cyber look. */
+/* Theme 1 - the original purple/cyber look. */
 :root[data-theme="purple"] {
   --bg:        #1a1a2e;
   --bg-2:      #26263c;
@@ -69,7 +69,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 #connect-btn.connected { background: var(--red); color: var(--ink); }
 #connect-btn.connected:hover { background: #ff5a5a; }
 
-/* Mic mute — sits to the left of the connect button, only while a voice
+/* Mic mute - sits to the left of the connect button, only while a voice
    session is live and the mic actually published. */
 #mute-btn {
   position: absolute; bottom: 24px; left: 50%; transform: translateX(-205px);
@@ -261,7 +261,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
     <div class="toggle"></div>
   </div>
 </div>
-<button id="mute-btn" title="Mic live — click to mute">🎙 Mute</button>
+<button id="mute-btn" title="Mic live - click to mute">🎙 Mute</button>
 <button id="connect-btn">Connect</button>
 
 <script type="importmap">
@@ -290,7 +290,7 @@ const VRM_URL = 'soul.vrm';
 const VRMA_DIR = './vrma/';
 
 // ── Build profile ───────────────────────────────────
-// Both deployments (:8080 private, :18080 public) run THIS SAME FILE — only
+// Both deployments (:8080 private, :18080 public) run THIS SAME FILE - only
 // these defaults differ, so the two builds can no longer drift apart in
 // features. Override per-deployment by defining window.AVATAR_CONFIG in an
 // inline script before this module, or per-visit with URL params, e.g.
@@ -306,29 +306,29 @@ const BUILD_DEFAULTS = {
   // false = the older static posture + procedural-stance system. Kept
   // switchable so the two can be compared side by side at runtime.
   motionIdle: true,
-  groundShadow: true,     // soft contact shadow — stops her reading as floating
+  groundShadow: true,     // soft contact shadow - stops her reading as floating
   floorGrid: true,        // faded symbolic floor under the shadow
   // false = original purple/cyber theme, true = ayumi.town palette with the
   // green accent (the studio amber was too much for a companion surface).
   ayumiTheme: true,
   // Which animation assets this deployment is allowed to reference.
-  //   'clean' — only original, freely-licensed work (see ASSETS.md). This is
+  //   'clean' - only original, freely-licensed work (see ASSETS.md). This is
   //             what the public build ships: the Mixamo-derived clips and the
   //             OWNverse poses are NOT redistributable, so the published repo
   //             does not contain them and must never request them.
-  //   'full'  — everything present locally, including borrowed assets.
+  //   'full'  - everything present locally, including borrowed assets.
   // Requesting a missing pack member is not fatal (loads are tolerant), but a
   // shipped build asking for files it legally cannot include would 404 on every
   // start, so the manifest is switched rather than the files merely deleted.
   assetPack: 'clean',
   // Which LiveKit room the browser asks the token server to grant. Empty =
-  // let the token server use its own default (the private/:8080 path — Mei's
+  // let the token server use its own default (the private/:8080 path - Mei's
   // effigy). The public/:18080 build sets this to point at a
   // different agent's room without touching the shared token server's env.
   livekitRoom: '',
 };
 
-// Config keys whose value is a string, not a flag — resolveConfig() coerces
+// Config keys whose value is a string, not a flag - resolveConfig() coerces
 // everything else to boolean, which would turn ?assetPack=clean into `true`.
 const STRING_CONFIG_KEYS = new Set(['assetPack', 'livekitRoom']);
 
@@ -349,7 +349,7 @@ function resolveConfig() {
 const ASSET_PACK = resolveConfig().assetPack === 'full' ? 'full' : 'clean';
 const FULL_ASSETS = ASSET_PACK === 'full';
 // One-shot gesture clips. All twenty are Mixamo-derived via the SillyTavern
-// pack and cannot be redistributed, so the clean pack has none — gestures fall
+// pack and cannot be redistributed, so the clean pack has none - gestures fall
 // back to the procedural layer, which is ours.
 const VRMA_FILES = FULL_ASSETS ? [
   'Angry','Blush','Clapping','Goodbye','Jump','LookAround',
@@ -358,7 +358,7 @@ const VRMA_FILES = FULL_ASSETS ? [
   'peace sign','shoot','show full body','spin'
 ] : [];
 // Both maps resolve to VRMA_FILES entries, so with the clean pack they must be
-// empty too — otherwise buildControls() renders eight gesture buttons that
+// empty too - otherwise buildControls() renders eight gesture buttons that
 // reference clips the build does not ship, and clicking them does nothing.
 const GESTURE_MAP = !FULL_ASSETS ? {} : {
   wave: 'Goodbye', greeting: 'Goodbye', hello: 'Goodbye',
@@ -411,13 +411,13 @@ scene.add(rimLight);
 scene.add(new THREE.AmbientLight(0x404060, 0.3));
 
 // ── Ground contact shadow ───────────────────────────
-// Without this the character is a figure floating in a void — there is no
+// Without this the character is a figure floating in a void - there is no
 // floor, no shadow, nothing to say where she is standing, and the eye reads
 // that as levitating regardless of how good the animation is. A soft blob
 // shadow is the standard fix: no shadow map, no per-frame cost, works on any
 // GPU, and it's what anchors her to a surface.
 // ── Symbolic floor ──────────────────────────────────
-// A grid reads as a floor and reinforces the contact shadow — but a raw
+// A grid reads as a floor and reinforces the contact shadow - but a raw
 // THREE.GridHelper looks like a debug viewport, because it's a flat-opacity
 // lattice with a hard rectangular edge. The fix is to fade it radially to
 // nothing well before its bounds, so the eye infers a surface rather than
@@ -443,7 +443,7 @@ function makeFloorGrid() {
   }
   ctx.stroke();
 
-  // Radial alpha falloff — destination-in keeps only what the gradient covers,
+  // Radial alpha falloff - destination-in keeps only what the gradient covers,
   // so the lattice dissolves toward the edges with no visible boundary.
   const g = ctx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
   g.addColorStop(0.00, 'rgba(0,0,0,0.55)');
@@ -475,7 +475,7 @@ function makeFloorGrid() {
  * A shadow pinned to the world origin is worse than no shadow: the moment she
  * leans or shifts weight it detaches, and a detached shadow reads as an error
  * rather than as ground contact. Tracking hip position fixes that; scaling and
- * fading it with hip HEIGHT adds the cue that actually sells contact — a
+ * fading it with hip HEIGHT adds the cue that actually sells contact - a
  * shadow tightens and darkens as a body settles, spreads and softens as it
  * rises.
  */
@@ -611,7 +611,7 @@ function playVRMA(name) {
 
   // In motion mode the looping idle action is STILL PLAYING at full weight.
   // An AnimationMixer blends every active action, so leaving it running
-  // averages the gesture with the idle loop and halves it — a clap becomes a
+  // averages the gesture with the idle loop and halves it - a clap becomes a
   // twitch in front of the body. Fade the loop out for the gesture's duration.
   if (settingsState.motionIdle && motionAction) {
     motionAction.fadeOut(0.3);
@@ -631,7 +631,7 @@ function playVRMA(name) {
     currentMixer.removeEventListener('finished', mixerListener);
     if (settingsState.motionIdle) {
       // Crossfade straight back into a looping idle. The pose-based fadeback
-      // below is for posture mode only — in motion mode it would drag her to
+      // below is for posture mode only - in motion mode it would drag her to
       // the static standing pose and then snap back into the loop.
       action.fadeOut(MOTION_FADE);
       gestureActive = false;
@@ -670,7 +670,7 @@ function setExpression(emotion, energy = 0.5) {
   currentEmotion = emotion;
   expressionFadeTimer = Math.max(8.0, 2.0 + energy * 10);
 
-  // Whole-body echo of the mood. Only strong-enough emotions move the body —
+  // Whole-body echo of the mood. Only strong-enough emotions move the body -
   // a face can flicker between moods without the stance lurching around.
   if (settingsState.motionIdle) {
     if (emotion === 'neutral') {
@@ -700,15 +700,15 @@ function updateExpressions(dt) {
 // ── Idle Posture System ─────────────────────────────
 // Three layers, applied in order every frame:
 //
-//   1. POSTURE  — a full-body base pose the character settles into. Several
+//   1. POSTURE  - a full-body base pose the character settles into. Several
 //                 exist; the agent drifts between them over ~2.5s.
-//   2. STANCE   — a small procedural offset on top of the posture (weight
+//   2. STANCE   - a small procedural offset on top of the posture (weight
 //                 shift, arm/head adjust) that re-rolls every 15-40s. This is
 //                 what stops a single base pose from reading as a statue.
-//   3. LIFE     — breathing, sway, saccades, blink (idleUpdate, unchanged).
+//   3. LIFE     - breathing, sway, saccades, blink (idleUpdate, unchanged).
 //
 // Why pose-based and not a looping animation: of the 20 VRMA clips shipped
-// here, only greeting2 is loop-clean end-to-end (measured — see
+// here, only greeting2 is loop-clean end-to-end (measured - see
 // tools/vrma_to_pose.py --survey). Looping any of the others visibly snaps.
 
 let poseOverrides = {};
@@ -720,13 +720,13 @@ let idleTime = 0;
 // ── Gaze (fixation model) ───────────────────────────
 // Real eyes do NOT oscillate. They hold a fixation for ~1-5s, then jump to a
 // new one in 30-80ms. The previous implementation summed two continuous sine
-// waves at ~1.2 and ~1.9 Hz, so the eyes never came to rest — which reads as
+// waves at ~1.2 and ~1.9 Hz, so the eyes never came to rest - which reads as
 // constant spinning no matter how small the amplitude.
 //
 // Here: hold still, occasionally saccade. Most fixations land near centre
 // (she's looking at you); a rare one glances further away.
 const GAZE_MAX = THREE.MathUtils.degToRad(4.0);  // furthest a glance travels
-const SACCADE_TIME = 0.07;                       // 70ms jump — near-instant
+const SACCADE_TIME = 0.07;                       // 70ms jump - near-instant
 let gazeX = 0, gazeY = 0;            // current
 let gazeFromX = 0, gazeFromY = 0;    // jumping from
 let gazeToX = 0, gazeToY = 0;        // jumping to
@@ -746,7 +746,7 @@ function pickGazeTarget() {
 function updateGaze(dt) {
   if (gazeSaccade < 1) {
     gazeSaccade = Math.min(1, gazeSaccade + dt / SACCADE_TIME);
-    // Saccades are ballistic — fast out, hard stop.
+    // Saccades are ballistic - fast out, hard stop.
     const e = 1 - Math.pow(1 - gazeSaccade, 3);
     gazeX = gazeFromX + (gazeToX - gazeFromX) * e;
     gazeY = gazeFromY + (gazeToY - gazeFromY) * e;
@@ -764,16 +764,16 @@ function updateGaze(dt) {
 // dropped 2026-07-27: a frozen mid-gesture frame is not a stance, and they read
 // as posing. Real motion (the ./motions/ clips) covers mood far better, and the
 // hand-authored AShape / DoublePeace hold up because they were authored AS
-// poses. Keep this map — it's still the A/B fallback when motion idle is off.
+// poses. Keep this map - it's still the A/B fallback when motion idle is off.
 // StandingBase.json is generated by tools/make_idle_vrma.py (original work);
 // Standing.json came from OWNverse tooling and cannot ship. The generated pose
-// defines 17 bones against Standing.json's 55, which applyBasePose() handles —
+// defines 17 bones against Standing.json's 55, which applyBasePose() handles -
 // unlisted bones fall through to the model's own rest pose.
 const POSTURE_SOURCES = {
   standing: FULL_ASSETS ? './Standing.json' : './StandingBase.json',
 };
 
-// Which posture an emotion settles into. Anything unmapped stays put — the
+// Which posture an emotion settles into. Anything unmapped stays put - the
 // character shouldn't lurch to a new stance over a passing mood.
 const EMOTION_POSTURE = {
   relaxed: 'relaxed', calm: 'relaxed', warm: 'relaxed', content: 'relaxed',
@@ -800,13 +800,13 @@ const STANCE_BLEND_TIME = 3.0;
 
 const _q = new THREE.Quaternion();   // scratch, avoids per-frame allocation
 const _e = new THREE.Euler();
-const IDENTITY_Q = new THREE.Quaternion();  // never mutated — rest fallback
+const IDENTITY_Q = new THREE.Quaternion();  // never mutated - rest fallback
 const _v = new THREE.Vector3();             // scratch for world-position reads
 
 /**
  * Load a pose file as { bone: THREE.Quaternion } in renderer space.
  *
- * COORDINATE SPACE — the rule, and why it is what it is:
+ * COORDINATE SPACE - the rule, and why it is what it is:
  *
  * VRM 0.x models face -Z; VRM 1.0 models face +Z. Converting a rotation
  * between the two conventions negates X and Z. The shipped models are
@@ -819,7 +819,7 @@ const _v = new THREE.Vector3();             // scratch for world-position reads
  * createVRMAnimationClip():
  *     values.map((v, i) => metaVersion === "0" && i % 2 === 0 ? -v : v)
  * (even indices of a quaternion stream are x and z). Because our models are
- * 1.0, that negation does NOT fire for VRMA playback — which is exactly why
+ * 1.0, that negation does NOT fire for VRMA playback - which is exactly why
  * frames lifted out of a .vrma by tools/vrma_to_pose.py need no flip, while
  * the hand-authored 0.x poses do.
  *
@@ -880,7 +880,7 @@ async function loadPostures() {
       quat.copy(rest).slerp(target, POSTURE_STRENGTH);
     }
   }
-  // Union of bones across every posture — see applyBasePose() for why.
+  // Union of bones across every posture - see applyBasePose() for why.
   const bones = new Set();
   for (const pose of Object.values(postures)) for (const b of Object.keys(pose)) bones.add(b);
   POSTURE_BONES = [...bones];
@@ -900,7 +900,7 @@ function setPosture(name) {
   addTerminalLine(`posture → ${name}`, 'term-meta');
 }
 
-/** Re-roll the subtle stance offset. Small angles only — this is variation, not gesture. */
+/** Re-roll the subtle stance offset. Small angles only - this is variation, not gesture. */
 function rollStance() {
   const d = THREE.MathUtils.degToRad;
   const side = Math.random() < 0.5 ? -1 : 1;   // which leg carries the weight
@@ -943,7 +943,7 @@ function applyBasePose() {
   const rest = postures.standing;
 
   // Iterate the UNION of bones across all postures, not just this posture's.
-  // Postures come from different sources with different bone coverage —
+  // Postures come from different sources with different bone coverage -
   // Standing.json has 55 bones including eyes and jaw, while poses harvested
   // from VRMA clips have 51 and no eye bones at all. A bone missing from the
   // active posture used to be left untouched, so anything that composes onto
@@ -967,7 +967,7 @@ function applyBasePose() {
     }
   }
 
-  // Stance offset — composed, so it reads as a shift of the posture rather
+  // Stance offset - composed, so it reads as a shift of the posture rather
   // than a replacement of it.
   if (Object.keys(stanceOffset).length || Object.keys(stanceTarget).length) {
     for (const boneName of new Set([...Object.keys(stanceOffset), ...Object.keys(stanceTarget)])) {
@@ -988,7 +988,7 @@ function applyBasePose() {
  * Explicit one-shot pose hold (AShape / DoublePeace buttons).
  *
  * Deliberately NOT inside applyBasePose(): that function is skipped in motion
- * mode, where the AnimationMixer owns the bones — so keeping the override
+ * mode, where the AnimationMixer owns the bones - so keeping the override
  * there silently disabled the pose buttons whenever motion idle was on. It
  * runs last in both modes, so it wins over posture and animation alike.
  */
@@ -1004,7 +1004,7 @@ function applyPoseOverride(dt) {
   poseOverrideTimer -= dt;
 }
 
-/** Quaternion equality by dot product — tolerant of the float noise that
+/** Quaternion equality by dot product - tolerant of the float noise that
  *  survives a normalize, unlike Quaternion.equals()'s exact compare. */
 function sameRotation(a, b) {
   return Math.abs(a.dot(b)) > 0.999999;
@@ -1013,12 +1013,12 @@ function sameRotation(a, b) {
 // ── Procedural offset guard ─────────────────────────
 // Every procedural layer (breathing, sway, auto-gesture, lip-sync) composes
 // onto bones with quaternion.multiply(). That is only bounded if something
-// rewrites the bone from a known value each frame — normally the mixer.
+// rewrites the bone from a known value each frame - normally the mixer.
 //
 // The mixer does NOT always do that. three.js writes no change for a keyframe
 // track whose values never vary, so on a clip that pins a bone at a constant
 // angle (our generated clips hold the arms at a constant ±70°) the bone is left
-// exactly as the last frame ended — and the offset integrates. That is what
+// exactly as the last frame ended - and the offset integrates. That is what
 // spun the hips, and then the head and arms, into free rotation.
 //
 // This has now bitten three times: the eyes rolling back, the hips tumbling,
@@ -1084,7 +1084,7 @@ function updatePostures(dt) {
   }
 }
 
-// Back-compat alias — older call sites (VRMA fadeback) still say this.
+// Back-compat alias - older call sites (VRMA fadeback) still say this.
 const applyStandingPose = applyBasePose;
 
 function idleUpdate(dt) {
@@ -1096,7 +1096,7 @@ function idleUpdate(dt) {
   const h = currentVrm.humanoid;
   if (!h) return;
 
-  // In motion mode the AnimationMixer owns the bones — it has already written
+  // In motion mode the AnimationMixer owns the bones - it has already written
   // this frame's pose, and everything below composes on top of it. Applying a
   // static base pose here would overwrite the animation entirely.
   if (!motionMode) applyStandingPose();
@@ -1132,12 +1132,12 @@ function idleUpdate(dt) {
     chest.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, bounceTotal)));
   }
 
-  // Gaze — fixation + saccade, not oscillation. Both eyes get the identical
+  // Gaze - fixation + saccade, not oscillation. Both eyes get the identical
   // rotation (conjugate gaze); anything else looks cross-eyed.
   //
   // SET, never multiply. Composing onto the eye bone requires something else
   // to rewrite it from a known base every single frame, and that assumption
-  // has broken twice now — once when a posture omitted the eye bones, and
+  // has broken twice now - once when a posture omitted the eye bones, and
   // again in motion mode. Any frame where nothing resets the eyes, a
   // multiply integrates and the eyes wind back into the skull. Writing the
   // rotation absolutely makes gaze the sole authority over the eyes, so the
@@ -1447,7 +1447,7 @@ async function getLiveKitToken(identity) {
   // The token server bakes the room into the grant; when this build targets a
   // specific room (public/:18080 → the test agent), pass it explicitly.
   // avatar_server.py honors `?room=`, falling back to its own default when
-  // absent — so the private build (empty room) is unchanged.
+  // absent - so the private build (empty room) is unchanged.
   const room = resolveConfig().livekitRoom;
   let q = `?identity=${encodeURIComponent(identity)}`;
   if (room) q += `&room=${encodeURIComponent(room)}`;
@@ -1505,7 +1505,7 @@ async function connectLiveKit() {
         try { msg = JSON.parse(text); } catch { msg = null; }
 
         // Extensions see every event before the core's own handling, and
-        // cannot suppress it — they observe, they don't intercept.
+        // cannot suppress it - they observe, they don't intercept.
         if (msg) dispatchToExtensions(msg);
 
         if (msg && msg.type === 'presence_update') {
@@ -1536,17 +1536,17 @@ async function connectLiveKit() {
           }
         } else if (msg && msg.type === 'agent:user-transcript') {
           // What the agent believes you said. Typed input is echoed locally
-          // already, so only render the STT path here — seeing the actual
+          // already, so only render the STT path here - seeing the actual
           // transcription is the fastest way to spot STT garbage.
           if (msg.payload?.source !== 'text') {
             addTerminalLine('you: ' + (msg.payload?.transcript || ''), 'term-user');
             showTerminal();
           }
         } else if (msg && msg.type === 'agent:thinking-start') {
-          addTerminalLine('— thinking —', 'term-meta');
+          addTerminalLine('- thinking -', 'term-meta');
           showTerminal();
         } else if (msg && msg.type === 'agent:speaking-start') {
-          addTerminalLine('— speaking —', 'term-meta');
+          addTerminalLine('- speaking -', 'term-meta');
         } else if (msg && msg.type === 'agent:speaking-stop') {
           if (currentVrm?.expressionManager) {
             currentVrm.expressionManager.setValue('aa', 0);
@@ -1556,7 +1556,7 @@ async function connectLiveKit() {
             currentVrm.expressionManager.setValue('ih', 0);
           }
         } else if (msg && msg.type === 'agent:listening-start') {
-          addTerminalLine('— listening —', 'term-meta');
+          addTerminalLine('- listening -', 'term-meta');
           showTerminal();
         } else if (msg && msg.type === 'gesture') {
           const vrmaName = GESTURE_MAP[msg.payload?.gesture || msg.gesture];
@@ -1566,7 +1566,7 @@ async function connectLiveKit() {
           gestureActive = false;
           fadingBack = false;
         } else if (msg && msg.type === 'agent:session-reset') {
-          addTerminalLine('— session reset —', 'term-meta');
+          addTerminalLine('- session reset -', 'term-meta');
         } else {
           addTerminalLine(text.slice(0, 500), 'term-thinking');
           showTerminal();
@@ -1601,7 +1601,7 @@ async function connectLiveKit() {
 
     // Publish microphone.
     //
-    // This used to swallow the error and then announce "Voice connected —
+    // This used to swallow the error and then announce "Voice connected -
     // speak!" regardless, so a failure looked exactly like success: connected,
     // silent, and being told to talk. Say what actually happened.
     //
@@ -1615,7 +1615,7 @@ async function connectLiveKit() {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error(window.isSecureContext
           ? 'this browser exposes no microphone API'
-          : `insecure origin (${location.origin}) — browsers only allow the ` +
+          : `insecure origin (${location.origin}) - browsers only allow the ` +
             'microphone over HTTPS or localhost. Reach this page on ' +
             'http://localhost (an SSH tunnel works) or serve it over HTTPS.');
       }
@@ -1623,7 +1623,7 @@ async function connectLiveKit() {
       micOk = true;
     } catch (micErr) {
       console.error('Mic publish failed:', micErr);
-      addTerminalLine(`microphone unavailable — ${micErr.message}`, 'term-error');
+      addTerminalLine(`microphone unavailable - ${micErr.message}`, 'term-error');
     }
 
     lkConnected = true;
@@ -1632,7 +1632,7 @@ async function connectLiveKit() {
     connectBtn.disabled = false;
     setStatus(micOk
       ? 'Voice connected - speak!'
-      : 'Connected WITHOUT microphone — she cannot hear you (see terminal)');
+      : 'Connected WITHOUT microphone - she cannot hear you (see terminal)');
     if (micOk) { micMuted = false; setMuteUI(); muteBtn.classList.add('visible'); }
   } catch (e) {
     console.error('LiveKit connect error:', e);
@@ -1668,7 +1668,7 @@ let micMuted = false;
 function setMuteUI() {
   muteBtn.classList.toggle('muted', micMuted);
   muteBtn.textContent = micMuted ? '🔇 Muted' : '🎙 Mute';
-  muteBtn.title = micMuted ? 'Mic off — click to unmute' : 'Mic live — click to mute';
+  muteBtn.title = micMuted ? 'Mic off - click to unmute' : 'Mic live - click to mute';
 }
 async function toggleMute() {
   if (!livekitRoom || !lkConnected) return;
@@ -1677,7 +1677,7 @@ async function toggleMute() {
     await livekitRoom.localParticipant.setMicrophoneEnabled(!next);
     micMuted = next;
     setMuteUI();
-    if (micMuted) setStatus('Mic muted — she cannot hear you');
+    if (micMuted) setStatus('Mic muted - she cannot hear you');
     else setStatus('Voice connected - speak!');
   } catch (e) {
     addTerminalLine('mute toggle failed: ' + e.message, 'term-error');
@@ -1699,7 +1699,7 @@ const settingsState = resolveConfig();
 // toggle, so the menu, the panels and the keyboard shortcuts can never
 // disagree about what is currently on.
 function applySettings() {
-  // NB: named controlsEl, not controls — `controls` is the module-level
+  // NB: named controlsEl, not controls - `controls` is the module-level
   // OrbitControls instance and shadowing it here would be a trap.
   const termPanel  = document.getElementById('terminal-panel');
   const termForm   = document.getElementById('terminal-form');
@@ -1707,7 +1707,7 @@ function applySettings() {
   const dbg        = document.getElementById('debug-overlay');
   const subtitle   = document.getElementById('subtitle');
 
-  // The text input is meaningless with the panel hidden — showing it forces
+  // The text input is meaningless with the panel hidden - showing it forces
   // the terminal open rather than silently doing nothing.
   if (settingsState.textInput) settingsState.terminal = true;
 
@@ -1719,7 +1719,7 @@ function applySettings() {
 
   autoGesturesEnabled = !!settingsState.gestures;
 
-  // Theme first — the grid texture samples --grid, so it must be rebuilt
+  // Theme first - the grid texture samples --grid, so it must be rebuilt
   // after the CSS variables change, not before.
   const wantPurple = !settingsState.ayumiTheme;
   const isPurple = document.documentElement.dataset.theme === 'purple';
@@ -1730,7 +1730,7 @@ function applySettings() {
   if (settingsState.groundShadow && !groundShadow) groundShadow = makeGroundShadow();
   if (groundShadow) groundShadow.visible = !!settingsState.groundShadow;
 
-  if (themeChanged && floorGrid) {   // canvas texture is baked — rebuild it
+  if (themeChanged && floorGrid) {   // canvas texture is baked - rebuild it
     scene.remove(floorGrid);
     floorGrid.material.map?.dispose();
     floorGrid.material.dispose();
@@ -1790,7 +1790,7 @@ document.querySelectorAll('.setting-row').forEach(row => {
   });
 });
 
-// D toggles the debug HUD — but never while typing in the terminal.
+// D toggles the debug HUD - but never while typing in the terminal.
 addEventListener('keydown', (e) => {
   if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.key === 'd' || e.key === 'D') {
@@ -1806,7 +1806,7 @@ function addTerminalLine(text, className) {
   const line = document.createElement('div');
   line.className = 'term-line ' + (className || 'term-thinking');
   // 300 was fine when this only carried status chatter, but the terminal is a
-  // real chat surface now — it was cutting her replies mid-sentence (a 786-char
+  // real chat surface now - it was cutting her replies mid-sentence (a 786-char
   // handover summary arrived as 300 chars and an ellipsis). The panel scrolls;
   // let messages be messages. The cap only exists to survive pathological output.
   const display = text.length > 4000 ? text.slice(0, 4000) + '…' : text;
@@ -1832,7 +1832,7 @@ async function sendTerminalText(text) {
   if (!trimmed) return;
 
   if (!livekitRoom || !lkConnected) {
-    addTerminalLine('not connected — click Connect first', 'term-error');
+    addTerminalLine('not connected - click Connect first', 'term-error');
     return;
   }
 
@@ -1874,20 +1874,20 @@ const MOTION_DIR = './motions/';
 // CURATED by measured leg travel, because these are Mixamo clips retargeted to
 // a different rig: the more the legs move, the more the feet visibly slide
 // (proper fixing needs foot-IK locking, which we don't have). Every clip here
-// is under ~16° mean leg travel; the worst offenders were dropped outright —
+// is under ~16° mean leg travel; the worst offenders were dropped outright -
 // joy2 (49°), realization (35°), confusion (32°), excitement (29°), anger (23°).
 // Variants were chosen per emotion on stillness, not by name. Rank the library
 // yourself with tools/bvh_to_vrma.py + the leg-travel measure before adding any.
-// ORIGINAL, synthesised by tools/make_idle_vrma.py — no third-party motion
+// ORIGINAL, synthesised by tools/make_idle_vrma.py - no third-party motion
 // data, loop drift exactly 0. These are the only clips that can legally ship.
 const CLEAN_MOTIONS = ['idle_calm', 'idle_alert'];
 // Authored by ds4u via text-to-vrma's spec prompt, converted with
 // tools/spec_to_vrma.py. Licence-clean like the generated idles, but not yet
-// promoted into CLEAN_MOTIONS or IDLE_MOTIONS — they stay ▶-auditionable.
+// promoted into CLEAN_MOTIONS or IDLE_MOTIONS - they stay ▶-auditionable.
 //
 // The generated wave was dropped after review: anatomically legal but visibly
 // robotic. Linearly interpolating Euler keyframes gives every joint a constant
-// angular velocity, so the arm starts, holds and stops at the same speed — no
+// angular velocity, so the arm starts, holds and stops at the same speed - no
 // ease, no overlap, no follow-through. The prompt asks the model for those
 // qualities in prose, but they have to be in the KEY SPACING, and an LLM
 // emitting sparse keys at round timestamps does not produce them. Fixing this
@@ -1895,21 +1895,21 @@ const CLEAN_MOTIONS = ['idle_calm', 'idle_alert'];
 const GENERATED_MOTIONS = ['idle_breath', 'idle_shift', 'nod_listen', 'think_pose'];
 const MOTION_FILES = FULL_ASSETS ? [
   ...CLEAN_MOTIONS, ...GENERATED_MOTIONS,
-  // Borrowed (Mixamo via the SillyTavern pack) — local use only. Fetch and
+  // Borrowed (Mixamo via the SillyTavern pack) - local use only. Fetch and
   // convert them yourself with tools/bvh_to_vrma.py; see SETUP.md.
   'neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4',
   'joy', 'amusement', 'annoyance', 'sadness', 'surprise2', 'confusion2',
   'curiosity3', 'relief', 'love2', 'pride', 'gratitude', 'optimism',
   'anger2', 'excitement2',
 ] : CLEAN_MOTIONS;
-// neutral2 was dropped from the idle rotation (15° leg travel — it drifts).
+// neutral2 was dropped from the idle rotation (15° leg travel - it drifts).
 const IDLE_MOTIONS = FULL_ASSETS
   ? ['neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4']
   : CLEAN_MOTIONS;
 
 // Mei's emotion vocabulary -> motion base name (variants resolved at play time).
 // Values are exact clip names (not base names) because the curated variant is
-// often not the unnumbered one — surprise2 slides far less than surprise, etc.
+// often not the unnumbered one - surprise2 slides far less than surprise, etc.
 // With the clean pack there are only two clips, so emotion resolves to energy:
 // anything animated gets the faster idle, anything settled gets the calm one.
 // Coarse, but it still reads as responsive, and the procedural gesture/gaze
@@ -2017,7 +2017,7 @@ async function loadMotions() {
 // Completes the machinery already present in applyStandingPose(): a pose file
 // is slerped over the standing pose and fades out as poseOverrideTimer decays.
 const POSE_DIR = './poses/';
-// AShape / DoublePeace came from OWNverse tooling — provenance unestablished,
+// AShape / DoublePeace came from OWNverse tooling - provenance unestablished,
 // so they are not in the public build. Drop your own pose JSON into ./poses/
 // and add its name here; the format is documented in ASSETS.md.
 const POSE_FILES = FULL_ASSETS ? ['AShape', 'DoublePeace'] : [];
@@ -2033,7 +2033,7 @@ async function playPose(name) {
   if (!data) { addTerminalLine(`pose failed: ${name}`, 'term-error'); return; }
 
   // loadPose() already returns THREE.Quaternion in renderer space, with the
-  // vrmVersion flip applied. Do NOT re-read `.rotation` or re-flip here —
+  // vrmVersion flip applied. Do NOT re-read `.rotation` or re-flip here -
   // doing so silently yielded an empty pose and broke AShape/DoublePeace.
   poseOverrides = data;
   poseOverrideTimer = POSE_HOLD_SECONDS;
@@ -2062,12 +2062,12 @@ function buildControls() {
     mk(p, () => playPose(p), `Hold pose ${p}`);
   }
 
-  // Base postures — these persist (unlike the timed pose holds above), so
+  // Base postures - these persist (unlike the timed pose holds above), so
   // they're the ones to click when judging how an idle stance actually reads.
   const sep = document.createElement('div');
   sep.style.cssText = 'flex-basis:100%;height:0';
   el.appendChild(sep);
-  // A posture is only visible in posture mode — in motion mode the mixer owns
+  // A posture is only visible in posture mode - in motion mode the mixer owns
   // the bones, so clicking one used to do nothing at all. Switch modes first,
   // which also makes this the one-click way to A/B static vs motion idle.
   for (const name of Object.keys(POSTURE_SOURCES)) {
@@ -2081,7 +2081,7 @@ function buildControls() {
   }
   mk('↻stance', () => rollStance(), 'Re-roll the subtle stance variation now');
 
-  // Looping motion clips — the idle base layer. Click to audition one.
+  // Looping motion clips - the idle base layer. Click to audition one.
   const sep2 = document.createElement('div');
   sep2.style.cssText = 'flex-basis:100%;height:0';
   el.appendChild(sep2);
@@ -2101,18 +2101,18 @@ function updateDebugOverlay(dt) {
   if (!el) return;
   el.textContent = [
     `fps        ${fps.toFixed(0)}`,
-    `vrm        ${currentVrm ? 'loaded' : '—'}`,
+    `vrm        ${currentVrm ? 'loaded' : '-'}`,
     `vrma       ${Object.keys(vrmaClips).length} clips`,
     `livekit    ${lkConnected ? 'connected' : 'idle'}`,
-    `gesture    ${gestureActive ? 'active' : '—'}${fadingBack ? ' (fading)' : ''}`,
-    `pose hold  ${poseOverrideTimer > 0 ? poseOverrideTimer.toFixed(1) + 's' : '—'}`,
+    `gesture    ${gestureActive ? 'active' : '-'}${fadingBack ? ' (fading)' : ''}`,
+    `pose hold  ${poseOverrideTimer > 0 ? poseOverrideTimer.toFixed(1) + 's' : '-'}`,
     `idle mode  ${settingsState.motionIdle ? 'motion' : 'posture'}`,
-    `motion     ${motionName || '—'}${emotionHold > 0 ? ` (hold ${emotionHold.toFixed(0)}s)` : ''}`,
-    `next idle  ${settingsState.motionIdle ? Math.max(0, nextIdleRotate - idleRotateTimer).toFixed(0) + 's' : '—'}`,
+    `motion     ${motionName || '-'}${emotionHold > 0 ? ` (hold ${emotionHold.toFixed(0)}s)` : ''}`,
+    `next idle  ${settingsState.motionIdle ? Math.max(0, nextIdleRotate - idleRotateTimer).toFixed(0) + 's' : '-'}`,
     `posture    ${postureCur}${posturePrev ? ` ←${posturePrev} ${(postureBlend*100).toFixed(0)}%` : ''}`,
     `stance     re-roll in ${Math.max(0, nextStanceChange - stanceTimer).toFixed(0)}s` +
       `${stanceBlend < 1 ? ` (blending ${(stanceBlend*100).toFixed(0)}%)` : ''}`,
-    `emotion    ${currentEmotion || '—'}`,
+    `emotion    ${currentEmotion || '-'}`,
     `autogest   ${autoGesturesEnabled ? 'on' : 'off'}`,
   ].join('\n');
 }
@@ -2122,8 +2122,8 @@ function updateDebugOverlay(dt) {
 //
 // Everything above is generic: it speaks the LiveKit data-channel protocol and
 // assumes nothing about which agent is on the other end. Anything that assumes
-// *Mei specifically* — her Matrix rooms, her Hermes session model, one-off
-// experiments — belongs in an extension file that only the private build
+// *Mei specifically* - her Matrix rooms, her Hermes session model, one-off
+// experiments - belongs in an extension file that only the private build
 // loads, so the published artifact never carries it.
 //
 // Extensions are plain scripts loaded from AVATAR_CONFIG.extensions. They get
@@ -2219,7 +2219,7 @@ function animate() {
   }
 
   // Everything from here to endProceduralFrame() composes offsets onto bones
-  // the mixer may or may not have authored — see the guard's comment.
+  // the mixer may or may not have authored - see the guard's comment.
   beginProceduralFrame();
   if (!gestureActive) {
     if (!settingsState.motionIdle) updatePostures(dt);
@@ -2253,12 +2253,12 @@ async function boot() {
   rollStance();
 
   // Motions are the idle base layer but are ~5MB total, so a failure here
-  // must not block startup — fall back to the posture system instead.
+  // must not block startup - fall back to the posture system instead.
   const motionCount = await loadMotions();
   if (motionCount > 0) {
     if (settingsState.motionIdle) playIdleMotion();
   } else if (settingsState.motionIdle) {
-    console.warn('No motions loaded — falling back to posture idle');
+    console.warn('No motions loaded - falling back to posture idle');
     addTerminalLine('no motions loaded, using posture idle', 'term-error');
     settingsState.motionIdle = false;
     applySettings();

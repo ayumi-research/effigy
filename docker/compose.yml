@@ -2,7 +2,7 @@
 #
 #   docker compose up -d      # then open http://localhost:8080 and click Connect
 #
-# This is the stage only — bring your own brain. To make the avatar talk, wire an
+# This is the stage only - bring your own brain. To make the avatar talk, wire an
 # agent to it: see ../agent/CONNECT-HERMES.md (for Hermes) or
 # ../agent/BRING-YOUR-OWN.md (any agent).
 services:
@@ -19,7 +19,7 @@ services:
       - "50000-60000:50000-60000/udp"   # LiveKit WebRTC media
       # ^ that UDP range creates many mappings and can be slow to start. On Linux
       #   you can instead delete the whole `ports:` block and add
-      #   `network_mode: host` — simpler, and the media ports just work.
+      #   `network_mode: host` - simpler, and the media ports just work.
     environment:
       - VRM_FILE=soul.vrm
       # CHANGE both of these for anything reachable beyond your LAN. Whatever you

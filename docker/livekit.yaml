@@ -1,4 +1,4 @@
-# Default LiveKit config — overridden by entrypoint.sh at runtime
+# Default LiveKit config - overridden by entrypoint.sh at runtime
 port: 7880
 bind_addresses:
   - 0.0.0.0

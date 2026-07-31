@@ -1,11 +1,11 @@
 # Connect your Hermes agent to the avatar
 
-This repo ships the **stage** — the 3D renderer, a LiveKit SFU, and a Kokoro TTS
+This repo ships the **stage** - the 3D renderer, a LiveKit SFU, and a Kokoro TTS
 server. It does **not** ship a brain. If you already run a
 [Hermes agent](https://github.com/NousResearch/hermes-agent), this guide wires it
 to the stage so your agent can see and be heard through the avatar.
 
-If you *don't* run Hermes, see [`BRING-YOUR-OWN.md`](./BRING-YOUR-OWN.md) — the
+If you *don't* run Hermes, see [`BRING-YOUR-OWN.md`](./BRING-YOUR-OWN.md) - the
 avatar only speaks a small LiveKit data-channel protocol, so any agent can drive
 it.
 
@@ -21,7 +21,7 @@ it.
 - The stage running: `cd docker && docker compose up -d` (brings up LiveKit,
   the renderer, and Kokoro). See the repo [`README.md`](../README.md).
 - The stage and Hermes can reach each other on the network (same host is
-  simplest — the LiveKit `:7880`, token `:7882`, renderer `:8080`, and Kokoro
+  simplest - the LiveKit `:7880`, token `:7882`, renderer `:8080`, and Kokoro
   `:8880` are all local then).
 
 **Verify the stage:**
@@ -69,7 +69,7 @@ LIVEKIT_ALLOWED_USERS=avatar-browser
 ```
 
 The key/secret **must match** what the stage's token server signs with (default
-`avatar-dev-key` / `avatar-dev-secret` — change both in the stage env *and* here
+`avatar-dev-key` / `avatar-dev-secret` - change both in the stage env *and* here
 for anything internet-facing).
 
 ---
@@ -91,12 +91,12 @@ stt:
   language: en
 
 tts:
-  provider: openai          # OpenAI-compatible — points at Kokoro, not OpenAI
+  provider: openai          # OpenAI-compatible - points at Kokoro, not OpenAI
   openai:
     model: kokoro
     voice: af_heart         # any of Kokoro's 54 voices
     base_url: http://<stage-host>:8880/v1
-    api_key: local-no-key   # MUST be non-empty (see gotcha #2) — Kokoro ignores it
+    api_key: local-no-key   # MUST be non-empty (see gotcha #2) - Kokoro ignores it
 
 voice:
   auto_tts: true            # speak every reply on the voice surface
@@ -115,13 +115,13 @@ uv pip install faster-whisper==1.2.1 sounddevice
 hermes gateway restart
 ```
 
-**Verify — the agent joined the room:**
+**Verify - the agent joined the room:**
 ```bash
 grep -iE "livekit connected|Room .* (empty|joining)" $HERMES_HOME/logs/gateway.log | tail -3
 # -> "livekit connected" and it watching/joining effigy
 ```
 
-**Verify — TTS actually generates** (this is the one that bites; run it from the
+**Verify - TTS actually generates** (this is the one that bites; run it from the
 Hermes environment):
 ```python
 from tools.tts_tool import text_to_speech_tool, check_tts_requirements
@@ -131,8 +131,8 @@ print(text_to_speech_tool(text="testing", output_path="/tmp/t.mp3")[:120])
 ```
 If `check_tts_requirements()` is `False`, you skipped gotcha #2.
 
-**Verify — end to end:** open `http://<stage-host>:8080` **on the LAN IP or
-localhost** (not a Tailscale/remote IP — the mic needs a secure origin, gotcha
+**Verify - end to end:** open `http://<stage-host>:8080` **on the LAN IP or
+localhost** (not a Tailscale/remote IP - the mic needs a secure origin, gotcha
 #3), click **Connect**, and talk. She should transcribe, think, and *speak back*.
 
 ---
@@ -143,21 +143,21 @@ localhost** (not a Tailscale/remote IP — the mic needs a secure origin, gotcha
 The auto-voice-reply writes its audio to `tempfile.gettempdir()` (`/tmp`). If
 your Hermes image sets `HERMES_WRITE_SAFE_ROOT` (the official image sets it to
 `/opt/data`), the write-guard rejects `/tmp` and TTS silently falls back to
-text — *no error in the log*. Fix: point temp files inside the safe root:
+text - *no error in the log*. Fix: point temp files inside the safe root:
 ```yaml
 # docker-compose / run env for Hermes
 environment:
   - TMPDIR=/opt/data/tmp      # and: mkdir the dir, ensure it's writable
 ```
 
-**2. The `openai` TTS provider requires a non-empty `api_key` — even for a local
+**2. The `openai` TTS provider requires a non-empty `api_key` - even for a local
 server.** Kokoro (and cb-turbo, etc.) ignore the key because `base_url` points at
 them, but `check_tts_requirements()` returns `False` if neither
-`tts.openai.api_key` nor `OPENAI_API_KEY`/`VOICE_TOOLS_OPENAI_KEY` is set — and
+`tts.openai.api_key` nor `OPENAI_API_KEY`/`VOICE_TOOLS_OPENAI_KEY` is set - and
 then TTS never runs, with *no error*. Set `api_key: local-no-key` (any string).
 
 **3. The mic needs a secure origin.** Browsers only expose `getUserMedia` on
-HTTPS or `http://localhost`/LAN — **not** on a plain remote IP. If Connect
+HTTPS or `http://localhost`/LAN - **not** on a plain remote IP. If Connect
 succeeds but she never hears you, you're on an insecure origin. Use the LAN IP,
 `localhost`, or an SSH tunnel; for public deployment, terminate TLS and the
 renderer will use `wss://`.

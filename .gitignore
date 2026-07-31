@@ -6,7 +6,7 @@ build/
 __pycache__/
 *.pyc
 .DS_Store
-# Private avatars — bring your own
+# Private avatars - bring your own
 mei.vrm
 model.vrm
 # Secrets

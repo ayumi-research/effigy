@@ -3,7 +3,7 @@
 
 The spec format comes from github.com/Kirakun0328/text-to-vrma (MIT): an LLM
 emits per-bone keyframes as XYZ Euler degrees relative to the VRM T-pose rest,
-which is the same normalized humanoid space our renderer animates in — so the
+which is the same normalized humanoid space our renderer animates in - so the
 only real work is Euler->quaternion and packing the glTF.
 
 Generating a spec with a local model costs nothing and the output is ours:
@@ -17,7 +17,7 @@ build. See ASSETS.md.
 Hips TRANSLATION is always dropped, with no opt-out. The renderer composes
 procedural motion over the mixer and has no foot-IK, so a hips track that
 slides the body sideways without articulating the legs just makes the feet
-skate — the exact artefact the borrowed clips had to be curated to avoid.
+skate - the exact artefact the borrowed clips had to be curated to avoid.
 Hips ROTATION is kept, and an identity hips track is added when a clip has
 none (see make_idle_vrma.write_vrma for why that is mandatory).
 """
@@ -89,7 +89,7 @@ def clamp_spec(spec):
                 k["r"][0] = 0.0
 
     # "Upper arm above 60 combined with an elbow past 60 puts the forearm over
-    # the head" — cap the upper arm rather than straightening the elbow, so the
+    # the head" - cap the upper arm rather than straightening the elbow, so the
     # wave keeps its shape and only loses its excessive height.
     for side in ("left", "right"):
         ua, la = tracks.get(f"{side}UpperArm"), tracks.get(f"{side}LowerArm")
@@ -106,7 +106,7 @@ def clamp_spec(spec):
 
 
 def sample(keys, t):
-    """Linear interpolation in Euler space — the spec's own stated convention."""
+    """Linear interpolation in Euler space - the spec's own stated convention."""
     s = sorted(keys, key=lambda k: k["t"])
     if t <= s[0]["t"]:
         return s[0]["r"]
@@ -125,7 +125,7 @@ def convert(spec, fps, drop_static=True):
     if drop_static:
         # The LLM pads its output with bones it declares but never moves (60-75%
         # of tracks on idle clips). Such a track says "stay at rest", which the
-        # rest pose already says — but it costs file size and, worse, claims the
+        # rest pose already says - but it costs file size and, worse, claims the
         # bone in the mixer so procedural layers can no longer touch it.
         #
         # Only drop a track that is static AND sits at identity. A track held
@@ -179,7 +179,7 @@ def main():
             print(f"  clamped {note}")
         times, tracks, dropped = convert(spec, a.fps, not a.keep_static)
         if not tracks:
-            print(f"✗ {path}: every track is static — nothing to write")
+            print(f"✗ {path}: every track is static - nothing to write")
             continue
 
         dest = Path(a.out) if a.out else Path(a.out_dir or ".") / f"{Path(path).stem}.vrma"

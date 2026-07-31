@@ -1,4 +1,4 @@
-# Avatar-relevant Hermes config — MERGE these sections into your existing
+# Avatar-relevant Hermes config - MERGE these sections into your existing
 # ~/.hermes/config.yaml. You keep your own model/provider (your brain); this only
 # adds the voice surface, STT, and TTS. See CONNECT-HERMES.md for the reasoning
 # behind each line (several are non-obvious).
@@ -16,7 +16,7 @@ stt:
   language: en
 
 tts:
-  provider: openai         # OpenAI-compatible client — pointed at LOCAL Kokoro, not OpenAI
+  provider: openai         # OpenAI-compatible client - pointed at LOCAL Kokoro, not OpenAI
   openai:
     model: kokoro
     voice: af_heart        # Kokoro ships 54 voices: af_heart, af_bella, af_nicole, am_adam, ...
@@ -30,7 +30,7 @@ voice:
 # --- Dockerized Hermes only -------------------------------------------------
 # If your Hermes runs in a container with HERMES_WRITE_SAFE_ROOT set (the official
 # image sets it to /opt/data), auto-TTS writes its audio under the system temp dir
-# and the write-guard rejects it — TTS then silently falls back to text. Fix it in
+# and the write-guard rejects it - TTS then silently falls back to text. Fix it in
 # the Hermes container's environment (NOT here):
 #     environment:
 #       - TMPDIR=/opt/data/tmp     # + create the dir, make it writable
