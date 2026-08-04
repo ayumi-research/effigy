@@ -20,7 +20,7 @@ maps a VRMA onto a model, in createVRMAnimationClip():
     values.map((v, i) => metaVersion === "0" && i % 2 === 0 ? -v : v)
 
 (even indices of a quaternion stream are x and z). It fires only when the
-TARGET model is VRM 0.x. Both models here (mei.vrm, sample_chan.vrm) are
+TARGET model is VRM 0.x. The repo model here (`soul.vrm`) is VRM 1.0, so
 VRM 1.0, so no negation happens during VRMA playback - meaning frames lifted
 out of a clip are already in the model's space and must NOT be flipped.
 

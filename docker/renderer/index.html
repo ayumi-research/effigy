@@ -351,30 +351,47 @@ const FULL_ASSETS = ASSET_PACK === 'full';
 // One-shot gesture clips. All twenty are Mixamo-derived via the SillyTavern
 // pack and cannot be redistributed, so the clean pack has none - gestures fall
 // back to the procedural layer, which is ours.
+// Kimodo-generated one-shot emotion gestures (Ani). These ship in BOTH packs:
+// they are redistributable originals, unlike the Mixamo borrows below.
+const CLEAN_EMOTION_GESTURES = ['emotion_happy','emotion_sad','emotion_angry',
+  'emotion_thinking','emotion_surprised','emotion_afraid'];
 const VRMA_FILES = FULL_ASSETS ? [
+  ...CLEAN_EMOTION_GESTURES,
   'Angry','Blush','Clapping','Goodbye','Jump','LookAround',
   'Relax','Sad','Sleepy','Surprised','Thinking',
   'motion_pose','model pose','greeting','greeting2','hello',
   'peace sign','shoot','show full body','spin'
-] : [];
-// Both maps resolve to VRMA_FILES entries, so with the clean pack they must be
-// empty too - otherwise buildControls() renders eight gesture buttons that
-// reference clips the build does not ship, and clicking them does nothing.
-const GESTURE_MAP = !FULL_ASSETS ? {} : {
+] : CLEAN_EMOTION_GESTURES;
+// Both maps resolve to VRMA_FILES entries, so in the clean pack they reference
+// only the six Kimodo emotion clips (all of which ship); empty gestures that
+// would 404 are avoided.
+const GESTURE_MAP = FULL_ASSETS ? {
   wave: 'Goodbye', greeting: 'Goodbye', hello: 'Goodbye',
   clap: 'Clapping', jump: 'Jump', spin: 'Jump',
-  angry: 'Angry', sad: 'Sad', surprised: 'Surprised',
-  thinking: 'Thinking', relax: 'Relax', sleepy: 'Sleepy',
-  blush: 'Blush', look_around: 'LookAround',
+  angry: 'emotion_angry', sad: 'emotion_sad', surprised: 'emotion_surprised',
+  thinking: 'emotion_thinking', relax: 'emotion_sad', sleepy: 'emotion_afraid',
+  blush: 'emotion_happy', look_around: 'idle_attentive', happy: 'emotion_happy',
+} : {
+  happy: 'emotion_happy', sad: 'emotion_sad', angry: 'emotion_angry',
+  thinking: 'emotion_thinking', surprised: 'emotion_surprised', afraid: 'emotion_afraid',
 };
-const EMOTION_VRMA_MAP = !FULL_ASSETS ? {} : {
-  excited: 'Jump', happy: 'Clapping', joyful: 'Clapping', amused: 'Clapping',
-  angry: 'Angry', frustrated: 'Angry',
-  sad: 'Sad', sorrow: 'Sad', tired: 'Sad',
-  surprised: 'Surprised', shocked: 'Surprised',
-  thinking: 'Thinking', curious: 'Thinking',
-  relaxed: 'Relax', calm: 'Relax', sleepy: 'Sleepy',
-  warm: 'Blush', smug: 'Blush',
+const EMOTION_VRMA_MAP = FULL_ASSETS ? {
+  excited: 'emotion_happy', happy: 'emotion_happy', joyful: 'emotion_happy', amused: 'emotion_happy',
+  angry: 'emotion_angry', frustrated: 'emotion_angry',
+  sad: 'emotion_sad', sorrow: 'emotion_sad', tired: 'emotion_sad',
+  surprised: 'emotion_surprised', shocked: 'emotion_surprised',
+  thinking: 'emotion_thinking', curious: 'emotion_thinking',
+  afraid: 'emotion_afraid', scared: 'emotion_afraid', worried: 'emotion_afraid',
+  relaxed: 'emotion_sad', calm: 'emotion_sad', idle: 'idle_attentive',
+  warm: 'emotion_happy', smug: 'emotion_happy',
+} : {
+  happy: 'emotion_happy', excited: 'emotion_happy', joyful: 'emotion_happy', amused: 'emotion_happy',
+  angry: 'emotion_angry', frustrated: 'emotion_angry',
+  sad: 'emotion_sad', sorrow: 'emotion_sad', tired: 'emotion_sad',
+  surprised: 'emotion_surprised', shocked: 'emotion_surprised',
+  thinking: 'emotion_thinking', curious: 'emotion_thinking',
+  afraid: 'emotion_afraid', scared: 'emotion_afraid', worried: 'emotion_afraid',
+  warm: 'emotion_happy', smug: 'emotion_happy',
 };
 const EMOTION_GESTURE_COOLDOWN = 12;
 let lastEmotionGesture = {};
@@ -1880,21 +1897,14 @@ const MOTION_DIR = './motions/';
 // yourself with tools/bvh_to_vrma.py + the leg-travel measure before adding any.
 // ORIGINAL, synthesised by tools/make_idle_vrma.py - no third-party motion
 // data, loop drift exactly 0. These are the only clips that can legally ship.
-const CLEAN_MOTIONS = ['idle_calm', 'idle_alert'];
-// Authored by ds4u via text-to-vrma's spec prompt, converted with
-// tools/spec_to_vrma.py. Licence-clean like the generated idles, but not yet
-// promoted into CLEAN_MOTIONS or IDLE_MOTIONS - they stay ▶-auditionable.
-//
-// The generated wave was dropped after review: anatomically legal but visibly
-// robotic. Linearly interpolating Euler keyframes gives every joint a constant
-// angular velocity, so the arm starts, holds and stops at the same speed - no
-// ease, no overlap, no follow-through. The prompt asks the model for those
-// qualities in prose, but they have to be in the KEY SPACING, and an LLM
-// emitting sparse keys at round timestamps does not produce them. Fixing this
-// needs easing between keys and joint-level phase offsets, not a better prompt.
-const GENERATED_MOTIONS = ['idle_breath', 'idle_shift', 'nod_listen', 'think_pose'];
+const CLEAN_MOTIONS = ['idle_speak', 'idle_attentive'];
+// Clean-pack idles are Kimodo-generated (NVIDIA Kimodo-SOMA text-to-motion,
+// produced by Ani, converted with tools/soma_to_vrma.py from the .npz rotation
+// matrices). Loop-clean (drift 0.000) and redistributable - NVIDIA disclaims
+// ownership of model output. Replaced the old sine-generated idle_calm /
+// idle_alert (subpar, removed).
 const MOTION_FILES = FULL_ASSETS ? [
-  ...CLEAN_MOTIONS, ...GENERATED_MOTIONS,
+  ...CLEAN_MOTIONS,
   // Borrowed (Mixamo via the SillyTavern pack) - local use only. Fetch and
   // convert them yourself with tools/bvh_to_vrma.py; see SETUP.md.
   'neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4',
@@ -1902,9 +1912,9 @@ const MOTION_FILES = FULL_ASSETS ? [
   'curiosity3', 'relief', 'love2', 'pride', 'gratitude', 'optimism',
   'anger2', 'excitement2',
 ] : CLEAN_MOTIONS;
-// neutral2 was dropped from the idle rotation (15° leg travel - it drifts).
+// Idle rotation: the two Kimodo idles (loop-clean) for clean, full borrows only.
 const IDLE_MOTIONS = FULL_ASSETS
-  ? ['neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4']
+  ? ['neutral_idle', 'neutral_idle2', 'neutral', 'neutral3', 'neutral4', ...CLEAN_MOTIONS]
   : CLEAN_MOTIONS;
 
 // Mei's emotion vocabulary -> motion base name (variants resolved at play time).
@@ -1916,9 +1926,9 @@ const IDLE_MOTIONS = FULL_ASSETS
 // layers (which are ours) carry most of the expressiveness anyway.
 const CLEAN_EMOTION_MOTION = Object.fromEntries([
   ...['excited','happy','joyful','amused','angry','frustrated','surprised',
-      'shocked','curious','optimistic'].map(e => [e, 'idle_alert']),
+      'shocked','curious','optimistic'].map(e => [e, 'idle_attentive']),
   ...['sad','sorrow','tired','sleepy','relaxed','calm','content','warm',
-      'smug','grateful','thinking','focused','determined'].map(e => [e, 'idle_calm']),
+      'smug','grateful','thinking','focused','determined'].map(e => [e, 'idle_speak']),
 ]);
 const EMOTION_MOTION = !FULL_ASSETS ? CLEAN_EMOTION_MOTION : {
   excited: 'excitement2', happy: 'joy', joyful: 'joy', amused: 'amusement',

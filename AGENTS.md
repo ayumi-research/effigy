@@ -8,7 +8,7 @@ redistributed, and that constraint shapes most of what follows.
 
 ```
 renderer/index.html        the renderer (single HTML file); the animation manifests live inside it
-renderer/*.vrma            the motion clips it loads (idle_calm, idle_alert, and any you add)
+renderer/*.vrma            the motion clips it loads (idle_speak, idle_attentive, the emotion_* gestures, and any you add)
 renderer/StandingBase.json base standing posture
 docker/renderer/           the Docker build context - a copy of renderer/, baked into the image
 tools/                     the converters and generators
@@ -42,10 +42,22 @@ Three routes, in rough order of how much work they are:
 
 **Generate one.** `tools/make_idle_vrma.py` synthesises idles from sine
 functions and a mathematically-defined A-pose. No third-party data, loop drift
-exactly zero, ours to license.
+exactly zero, ours to license. (The currently-shipped idles `idle_speak` /
+`idle_attentive` are instead Kimodo-generated via `tools/soma_to_vrma.py` -
+see the next route - but this tool remains for synthetic idles.)
 
 ```bash
 ./tools/make_idle_vrma.py all --out-dir build/original
+```
+
+**Generate with Kimodo (the shipped idles + emotion gestures).** NVIDIA
+Kimodo-SOMA text→motion produces `.npz` rotation matrices; `tools/soma_to_vrma.py`
+converts to `.vrma` (rotation-matrix based, not lossy BVH). Generated output is
+original work - NVIDIA's Open Model License disclaims ownership of model output,
+so these are free to redistribute and compatible with this repo's MIT license.
+
+```bash
+python3 tools/soma_to_vrma.py <kimodo.npz> <source.vrm> <output.vrma>
 ```
 
 **Describe one.** [text-to-vrma](https://github.com/Kirakun0328/text-to-vrma)
