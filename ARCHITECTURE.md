@@ -42,14 +42,14 @@ That's the whole contract. Swap the brain freely; the face doesn't care.
 |---|---|---|---|
 | 7880 | TCP | LiveKit signaling | WebSocket (`ws://`); `wss://` behind TLS |
 | 7881 | TCP | LiveKit RTC | TCP media fallback |
-| 7882 | TCP | Token server | `GET /token?identity=…&room=…` → `{token}` |
-| 8080 | TCP | Renderer | static HTTP; also same-origin `/token` |
+| 8080 | TCP | Renderer and token server | static HTTP and `GET /token?identity=…&room=…` → `{token}` |
 | 8880 | TCP | Kokoro TTS | OpenAI-compatible `/v1/audio/speech` |
 | 50000–60000 | UDP | LiveKit media | WebRTC; narrow or use host networking |
 
-The renderer connects to `ws://<host>:7880` and fetches a token from same-origin
-`/token` (or `:7882/token`). The token's room claim decides which room the
-browser joins - so which agent answers.
+The renderer connects to LiveKit on port 7880 and fetches a token from same-origin
+`/token`. It can fall back to port 7882 when a deployment runs a standalone token
+server. The token's room claim decides which room the browser joins - so which
+agent answers.
 
 ## Data-channel protocol
 
@@ -73,6 +73,6 @@ channel.
 ## Secure-origin requirement
 
 Browser microphone capture (`getUserMedia`) is only available on **secure
-origins**: HTTPS, or `http://localhost` / a private-LAN IP. A plain public IP
-won't even prompt. For public deployment, terminate TLS in front of the stage -
+origins** such as HTTPS and `http://localhost`. Plain HTTP on a LAN IP
+doesn't qualify by default. For public deployment, terminate TLS in front of the stage -
 the renderer derives `ws://`/`wss://` from the page origin automatically.

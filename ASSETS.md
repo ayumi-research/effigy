@@ -36,8 +36,8 @@ Adobe's terms. Ship the converter (`tools/bvh_to_vrma.py`), never its output.
 
 ### pixiv's VRMA pack - usable, but NOT redistributable
 
-pixiv's VRoid Project publishes a [free seven-clip VRMA
-pack](https://vroid.booth.pm/items/5512385). Its terms permit commercial use
+pixiv's VRoid Project released a [seven-clip VRMA
+pack](https://vroid.booth.pm/items/5512385). The listing is currently private. Its terms permit commercial use
 by individuals and companies with the credit *"Animation credits to pixiv
 Inc.'s VRoid Project"* - but they also prohibit:
 
@@ -61,15 +61,12 @@ The official download lives in `assets-local/vrma-pixiv-official/` for local
 use. It is a better base than the retargeted copies - cleaner provenance, and
 the credit line is a known quantity.
 
-**Self-hosters who want these gestures:** they're a [free download from
-BOOTH](https://vroid.booth.pm/items/5512385). Grab the seven `VRMA_*.vrma`,
-drop them in `renderer/` (mapped to the manifest's friendly names - `VRMA_01`→
+**Self-hosters who already have these gestures:** place the seven `VRMA_*.vrma`
+in your local renderer (mapped to the manifest's friendly names - `VRMA_01`→
 `show full body`, `02`→`greeting`, `03`→`peace sign`, `04`→`shoot`, `05`→`spin`,
 `06`→`model pose`), and run with `?assetPack=full`. Keep the credit line
 *"Animation credits to pixiv Inc.'s VRoid Project"* for commercial use, and note
-the terms bar sexual/violent content. We can't ship them for you - that's the
-redistribution line - but grabbing them yourself is exactly what the licence
-allows.
+the terms bar sexual/violent content.
 
 ## How the split is enforced
 

@@ -22,7 +22,7 @@ that turn a text agent into something you can speak with and watch.
 - A real voice loop: mic → speech-to-text → your agent → speech → the avatar's voice, over LiveKit/WebRTC.
 - Lip-sync from the spoken audio, facial expression from the agent's emotion, and idle motion (breathing, blinking, gaze, sway).
 - Local TTS via [Kokoro](https://github.com/remsky/Kokoro-FastAPI) - 54 voices, near real-time on CPU, Apache-2.0.
-- No required cloud services. The only thing that leaves your machine is whatever your agent chooses to call.
+- LiveKit and TTS run locally. The browser loads JavaScript libraries from jsDelivr, and your agent may call external services.
 
 ## How it works
 
@@ -57,16 +57,14 @@ cd docker
 docker compose up -d
 ```
 
-Open `http://localhost:8080`. You'll see the avatar; Connect will report it can't
-find a brain yet - that's the next step.
+Open `http://localhost:8080`. You'll see the avatar. Wire an agent before starting a conversation.
 
 Wire an agent:
 
-- **Hermes:** [`agent/CONNECT-HERMES.md`](./agent/CONNECT-HERMES.md) - plugin plus config, about ten minutes.
+- **Hermes:** [`agent/CONNECT-HERMES.md`](./agent/CONNECT-HERMES.md) - legacy LiveKit plugin plus config. ⚠️ The legacy `livekit` plugin this guide was written for is no longer published; treat it as reference material only — migrate to a maintained `realtime`-style integration before real use.
 - **Anything else:** [`agent/BRING-YOUR-OWN.md`](./agent/BRING-YOUR-OWN.md) and the [protocol spec](./specs/presence-api-v1.md).
 
-Then open the renderer on `localhost` or your LAN IP (the microphone needs a
-secure origin - a plain remote IP won't prompt), click Connect, and talk.
+Then open the renderer on `http://localhost:8080` or over HTTPS, click Connect, and talk. The microphone needs a secure origin.
 
 If you're pointing an AI coding agent at this repo, start it on
 [`AGENT.md`](./AGENT.md) - a step-by-step runbook with a check after each step.
@@ -88,14 +86,14 @@ If you're pointing an AI coding agent at this repo, start it on
 
 ## Making it yours
 
-- **Avatar:** drop any VRM 1.0 file in `renderer/` and set `VRM_FILE` in the compose. Make one for free in [VRoid Studio](https://vroid.com/en/studio).
-- **Voice:** any of Kokoro's 54 voices; set `voice:` in the agent config.
+- **Avatar:** drop any VRM 1.0 file in `docker/renderer/`, set `VRM_FILE` in `docker/compose.yml`, and run `docker compose up -d --build` from `docker/`. Make one for free in [VRoid Studio](https://vroid.com/en/studio).
+- **Voice:** any of Kokoro's 54 voices; set `tts.openai.voice` in the Hermes config.
 - **Personality:** your agent's system prompt. The stage is only the body.
-- **Animations:** ships with generated, license-clean idle clips. The richer gestures are **free downloads you grab yourself** - most VRM animation packs (pixiv/VRoid, Mixamo, CMU-derived) are free to *use* but forbid *redistribution*, so we point at them rather than bundle them. See [**AGENTS.md → Finding example animation**](./AGENTS.md#finding-example-animation) for the sources and links, and [`ASSETS.md`](./ASSETS.md) for the terms.
+- **Animations:** ships with generated idle clips and six emotion gestures. For additional clips, check each third-party animation pack's availability and redistribution terms. See [**AGENTS.md → Finding example animation**](./AGENTS.md#finding-example-animation) for the sources and links, and [`ASSETS.md`](./ASSETS.md) for the terms.
 
 ![A customised setup - a user-supplied VRM with a fuller animation set](media/effigy_sample_1.png)
 
-*What it can grow into once you bring your own avatar and add gestures - a fresh clone ships the Soul avatar and idle clips shown up top.*
+*What it can grow into once you bring your own avatar and add gestures - a fresh clone ships the Soul avatar, idle clips, and emotion gestures.*
 
 ## License
 

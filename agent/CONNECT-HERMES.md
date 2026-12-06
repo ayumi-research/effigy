@@ -21,8 +21,8 @@ it.
 - The stage running: `cd docker && docker compose up -d` (brings up LiveKit,
   the renderer, and Kokoro). See the repo [`README.md`](../README.md).
 - The stage and Hermes can reach each other on the network (same host is
-  simplest - the LiveKit `:7880`, token `:7882`, renderer `:8080`, and Kokoro
-  `:8880` are all local then).
+  simplest - LiveKit `:7880`, renderer and tokens `:8080`, and Kokoro `:8880`
+  are all local then).
 
 **Verify the stage:**
 ```bash
@@ -33,17 +33,16 @@ Both should be `200`.
 
 ---
 
-## 1. Install the LiveKit plugin
+## 1. Check the LiveKit plugin
 
-The voice surface is a Hermes plugin (`hermes_livekit`) that registers under the
-`hermes_agent.plugins` entry point. Install it into your Hermes venv:
-
-```bash
-# from your Hermes install
-uv pip install "git+https://github.com/kortexa-ai/hermes-livekit.git"
-#   plus its runtime deps if not pulled automatically:
-uv pip install livekit==1.1.7 livekit-api==1.1.0 Pillow
-```
+This guide and `config.example.yaml` require the legacy Hermes plugin
+(`hermes_livekit`), registered as `livekit` under `hermes_agent.plugins`.
+Use a compatible version already installed in your Hermes environment. The
+upstream repository now ships [`hermes-realtime`](https://github.com/kortexa-ai/hermes-realtime)
+with the `realtime` entry point. For a fresh install, follow upstream's
+[rollback instructions](https://github.com/kortexa-ai/hermes-realtime#upgrade-from-hermes-livekit)
+if you have a known-compatible legacy commit, or use the
+[bring-your-own-agent guide](./BRING-YOUR-OWN.md) to wire the stage.
 
 **Verify the plugin is discoverable:**
 ```bash
@@ -131,9 +130,8 @@ print(text_to_speech_tool(text="testing", output_path="/tmp/t.mp3")[:120])
 ```
 If `check_tts_requirements()` is `False`, you skipped gotcha #2.
 
-**Verify - end to end:** open `http://<stage-host>:8080` **on the LAN IP or
-localhost** (not a Tailscale/remote IP - the mic needs a secure origin, gotcha
-#3), click **Connect**, and talk. She should transcribe, think, and *speak back*.
+**Verify - end to end:** open `http://localhost:8080` or the HTTPS deployment URL
+(the mic needs a secure origin, gotcha #3), click **Connect**, and talk. She should transcribe, think, and *speak back*.
 
 ---
 
@@ -157,10 +155,9 @@ them, but `check_tts_requirements()` returns `False` if neither
 then TTS never runs, with *no error*. Set `api_key: local-no-key` (any string).
 
 **3. The mic needs a secure origin.** Browsers only expose `getUserMedia` on
-HTTPS or `http://localhost`/LAN - **not** on a plain remote IP. If Connect
-succeeds but she never hears you, you're on an insecure origin. Use the LAN IP,
-`localhost`, or an SSH tunnel; for public deployment, terminate TLS and the
-renderer will use `wss://`.
+secure origins such as HTTPS or `http://localhost`. If Connect succeeds but she
+never hears you, check the page origin. Use `localhost` directly or through an SSH
+tunnel. For an HTTPS deployment, terminate TLS and the renderer will use `wss://`.
 
 **4. STT provider is `local`, not `openai`.** The built-in `openai` STT provider
 sends audio to `api.openai.com` regardless of `base_url` and 401s on a
