@@ -19,7 +19,7 @@ docker --version && docker compose version    # need Docker + Compose
 ```
 Ask your human two things before continuing:
 1. **Which agent runs the brain?** If they run [Hermes](https://github.com/NousResearch/hermes-agent), you'll use `agent/CONNECT-HERMES.md`. Otherwise `agent/BRING-YOUR-OWN.md`.
-2. **A VRM avatar** - use the bundled `renderer/soul.vrm`, or a VRM 1.0 file they provide (drop it in `renderer/` and `docker/renderer/`, and set `VRM_FILE`).
+2. **A VRM avatar** - use the bundled `soul.vrm`, or drop a supplied VRM 1.0 file in `docker/renderer/` and set `VRM_FILE` in `docker/compose.yml`.
 
 **Verify:** Docker and Compose both report versions.
 
@@ -28,10 +28,10 @@ Ask your human two things before continuing:
 ## Step 1 - Bring up the stage
 
 ```bash
-cd docker && docker compose up -d
+(cd docker && docker compose up -d --build)
 ```
-This starts LiveKit (`:7880`), the token server (`:7882`), the renderer
-(`:8080`), and Kokoro TTS (`:8880`).
+This starts LiveKit (`:7880`), the renderer and token endpoint (`:8080`),
+and Kokoro TTS (`:8880`).
 
 **Verify:**
 ```bash
@@ -48,7 +48,7 @@ just that it's alive.
 ## Step 2 - Wire the brain
 
 **Hermes:** follow **[`agent/CONNECT-HERMES.md`](./agent/CONNECT-HERMES.md)** exactly -
-install the `hermes_livekit` plugin, set the `LIVEKIT_*` env, merge
+verify that the compatible legacy `livekit` plugin is installed, set the `LIVEKIT_*` env, merge
 [`agent/config.example.yaml`](./agent/config.example.yaml), restart. That guide's
 five gotchas are the difference between "works" and "silently replies only in
 text" - don't skip its verify steps.
@@ -67,9 +67,8 @@ as a participant in the room and publishes an audio track.
 
 ## Step 3 - End-to-end test
 
-Tell your human to open **`http://<host>:8080` on `localhost` or the LAN IP**
-(not a remote/Tailscale IP - the mic needs a secure origin), click **Connect**,
-and say something.
+Tell your human to open **`http://localhost:8080` or the HTTPS deployment URL**,
+click **Connect**, and say something.
 
 **Verify:** she transcribes their speech, the brain responds, and **she speaks
 back** with lip-sync. If she hears but only *types* back, it's almost always
@@ -81,15 +80,15 @@ dummy `tts.openai.api_key`).
 ## Step 4 - Make it theirs (optional)
 
 - **Voice:** change `tts.openai.voice` to any of Kokoro's 54 (`af_heart`, `af_bella`, …).
-- **Avatar:** swap `VRM_FILE`.
-- **Animations:** ships with clean idles; add gestures per [`AGENTS.md`](./AGENTS.md). Respect [`ASSETS.md`](./ASSETS.md) - most free packs forbid *redistribution* (bundle nothing you didn't make or that isn't explicitly redistributable).
+- **Avatar:** follow the avatar steps in the [README](README.md#making-it-yours).
+- **Animations:** ships with idles and emotion gestures; add clips per [`AGENTS.md`](./AGENTS.md). Respect [`ASSETS.md`](./ASSETS.md) - most free packs forbid *redistribution* (bundle nothing you didn't make or that isn't explicitly redistributable).
 - **Personality:** that's the brain's system prompt, not the stage.
 
 ---
 
 ## If something's wrong
 
-- **Connects but she can't hear you** → insecure origin. Use `localhost`/LAN IP or an SSH tunnel.
+- **Connects but she can't hear you** → insecure origin. Use HTTPS or reach the renderer over `localhost` with an SSH tunnel.
 - **Hears you, replies only in text** → `CONNECT-HERMES.md` gotchas #1 (`TMPDIR`) and #2 (dummy `api_key`).
 - **Never replies to speech at all** → STT is on `openai` instead of `local` (gotcha #4).
 - **No audio track / can't join** → LiveKit key/secret mismatch between the stage env and the agent env.

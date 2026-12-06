@@ -16,7 +16,7 @@ Your agent is just another participant in the room. It must:
 **1. Join the room.**
 Get a token from the stage's token server, then connect:
 ```
-GET http://<host>:7882/token?identity=my-agent&room=effigy  ->  {"token": "..."}
+GET http://<host>:8080/token?identity=my-agent&room=effigy  ->  {"token": "..."}
 # connect to ws://<host>:7880 with that token
 ```
 Or mint the JWT yourself with the LiveKit API key/secret (the same
@@ -86,7 +86,7 @@ on room.track_subscribed(track from "avatar-browser"):
 ```
 
 That's the whole thing. The reference implementation is the `hermes_livekit`
-plugin (`github.com/kortexa-ai/hermes-livekit`) - a good read even if you're not
+plugin (the predecessor to [hermes-realtime](https://github.com/kortexa-ai/hermes-realtime)) - a good read even if you're not
 using Hermes; the adapter's audio buffering, VAD, and publish path are exactly
 what steps 2 and 4 need.
 
@@ -95,7 +95,7 @@ what steps 2 and 4 need.
 ## Gotchas (they'll bite you too)
 
 - **Mic needs a secure origin.** The *browser* side only captures on
-  `https`/`localhost`/LAN - not a plain remote IP. Your agent side is unaffected,
+  HTTPS or `http://localhost` by default. Your agent side is unaffected,
   but if the user "connects" and you never get audio, that's why.
 - **Key/secret must match.** The token you use must be signed with the same
   LiveKit key/secret the stage runs, or you can't join.
